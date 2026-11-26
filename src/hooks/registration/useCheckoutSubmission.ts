@@ -21,6 +21,8 @@ interface CheckoutSubmissionArgs {
   preparedPayment: PreparedPayment | null
   /** The card form of the page; null while the order has nothing to pay. */
   cardPayment: RefObject<CardPaymentHandle | null>
+  /** Called once the order is placed, to give the held seats back. */
+  onOrderPlaced?: () => void
   preparePayment: (draft: Parameters<typeof buildRegistrationRequest>[0] & { userEmail: string }) => Promise<PreparedPayment>
 }
 
@@ -73,6 +75,7 @@ export function useCheckoutSubmission(args: CheckoutSubmissionArgs) {
             buildRegistrationRequest(signed, { paymentIntentId: payment.paymentIntentId, freeOrderMetadata: payment.freeOrderMetadata }),
           )
           if (!outcome.ok) return setMessage({ type: 'error', text: outcome.message })
+          args.onOrderPlaced?.()
           clearDraft()
           router.replace(registrationSuccessPath(args.eventSlug, outcome.registrationId))
           return
@@ -94,6 +97,7 @@ export function useCheckoutSubmission(args: CheckoutSubmissionArgs) {
       }
       // The account feed was cached before this purchase: drop it so the new bibs show up right away.
       await queryClient.invalidateQueries({ queryKey: ['account'] })
+      args.onOrderPlaced?.()
       clearDraft()
       router.replace(registrationSuccessPath(args.eventSlug, outcome.registrationId))
     } catch (error) {

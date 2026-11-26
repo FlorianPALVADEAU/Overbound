@@ -16,6 +16,7 @@ import { useParticipants } from '@/hooks/registration/useParticipants'
 import { usePaymentIntent } from '@/hooks/registration/usePaymentIntent'
 import { usePromoCode } from '@/hooks/registration/usePromoCode'
 import { useRegistrationDraftSync } from '@/hooks/registration/useRegistrationDraftSync'
+import { useSeatHold } from '@/hooks/registration/useSeatHold'
 import { useTicketSelections } from '@/hooks/registration/useTicketSelections'
 import { useUpsells } from '@/hooks/registration/useUpsells'
 import { checkoutNudges } from '@/lib/checkout/checkoutNudges'
@@ -35,6 +36,7 @@ import PaymentSection, { type CardPaymentHandle } from './PaymentSection'
 import RegistrationHeader from './RegistrationHeader'
 import RegistrationPaymentBar, { PayButton } from './RegistrationPaymentBar'
 import RegistrationSection from './RegistrationSection'
+import SeatHoldNotice from './SeatHoldNotice'
 import { OrderLines } from './summary'
 import TicketSelectionStep from './TicketSelectionStep'
 import type { MultiStepEventRegistrationProps } from './types'
@@ -191,6 +193,10 @@ export default function MultiStepEventRegistration({
     suppressEmptyParticipantsSyncRef,
   )
 
+  // Bibs and OPEN companion bibs each take a seat: that is what the server holds for 15 minutes.
+  const seatCount = totalParticipants + participants.filter((participant) => participant.companion === true).length
+  const seatHold = useSeatHold(event.id, seatCount)
+
   const submission = useCheckoutSubmission({
     eventSlug: event.slug,
     draft,
@@ -199,6 +205,7 @@ export default function MultiStepEventRegistration({
     revealErrors,
     requestSignIn: () => setAuthReason('payment'),
     cardPayment: cardPaymentRef,
+    onOrderPlaced: seatHold.release,
     preparedPayment:
       payment.clientSecret && payment.paymentIntentId && payment.pricing
         ? {
@@ -276,6 +283,7 @@ export default function MultiStepEventRegistration({
     })
   }
 
+  const holdNotice = <SeatHoldNotice hold={seatHold.state} onExpire={seatHold.markExpired} />
   const payButton = <PayButton className="w-full" isBusy={isBusy} onPayment={submission.submit} />
   const hasUpsells = upsells.length > 0
 
@@ -390,6 +398,7 @@ export default function MultiStepEventRegistration({
             upsellCount={upsellCount}
             groupDiscountLabels={summary.groupDiscount?.applied ? summary.groupDiscount.lines.map(groupDiscountLabel) : []}
             nudges={nudges}
+            holdNotice={holdNotice}
             pricingNotices={pricingNotices}
             appliedPromos={promo.appliedPromos}
             promoInput={promo.promoInput}
@@ -413,6 +422,7 @@ export default function MultiStepEventRegistration({
         isBusy={isBusy}
         submissionMessage={submission.message}
         onPayment={submission.submit}
+        holdNotice={holdNotice}
       />
 
       <Dialog open={authReason !== null} onOpenChange={(open) => !open && setAuthReason(null)}>

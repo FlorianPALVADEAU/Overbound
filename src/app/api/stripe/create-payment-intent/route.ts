@@ -18,6 +18,7 @@ import {
 } from '@/lib/orderPricing/server'
 import { paymentIntentRequestSchema, readOrderCodes, readOrderParticipants } from '@/lib/checkout/paymentIntentRequest'
 import { buildOrderMetadata } from './stripeMetadata'
+import { sumActiveHolds } from '@/lib/checkout/seatHoldServer'
 import { checkOrderEligibility } from '@/lib/checkout/orderEligibility'
 import { checkCompanionOrder, countCompanions } from '@/lib/checkout/companionEligibility'
 import { parseOpenCompanionConfig } from '@/lib/tickets/openCompanion'
@@ -105,7 +106,9 @@ export async function POST(request: NextRequest) {
     })
     if (companionError) return respondJson({ error: companionError }, 422)
 
-    const availableSpots = (event.capacity ?? 0) - (await countActiveRegistrations(admin, event.id))
+    // Seats held by other visitors are not for sale; the buyer's own hold is.
+    const availableSpots =
+      (event.capacity ?? 0) - (await countActiveRegistrations(admin, event.id)) - (await sumActiveHolds(admin, event.id, body.holderKey))
     if (requestedCount + companionCount > availableSpots) {
       return respondJson({ error: "Plus assez de places disponibles pour l'ensemble des participants." }, 409)
     }

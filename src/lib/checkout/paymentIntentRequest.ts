@@ -48,6 +48,8 @@ export const paymentIntentRequestSchema = z.object({
   ambassadorReferralCode: codeSchema.optional(),
   groupId: z.string().nullable().optional(),
   utmParams: z.unknown().optional(),
+  /** Browser key of the seat hold: the seats it holds are not counted against this buyer. */
+  holderKey: z.string().min(16).max(64).optional(),
 })
 
 /** Contract of POST /api/stripe/create-payment-intent, shared by the route and the checkout. */
@@ -85,6 +87,7 @@ export const readOrderParticipants = (request: PaymentIntentRequest) =>
 export const buildPaymentIntentRequest = (
   draft: SignedDraft & { userEmail: string },
   utmParams: unknown,
+  holderKey?: string,
 ): PaymentIntentRequestBody => ({
   eventId: draft.eventId,
   userId: draft.userId,
@@ -108,4 +111,5 @@ export const buildPaymentIntentRequest = (
   ambassadorReferralCode: draft.ambassadorReferralCode,
   groupId: draft.groupId,
   utmParams,
+  holderKey,
 })

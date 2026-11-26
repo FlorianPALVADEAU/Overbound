@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
 import { getEffectiveEventStatus, isEventOpenForRegistration } from '@/lib/events/registrationStatus'
 import { fetchTierRegistrationCounts } from '@/lib/orderPricing/server'
+import { sumActiveHolds } from '@/lib/checkout/seatHoldServer'
 import { loadTshirtOffer } from '@/lib/tshirtOfferServer'
 
 export const runtime = 'nodejs'
@@ -72,7 +73,10 @@ export async function GET(
       .eq('event_id', event.id)
       .is('cancelled_at', null)
 
-    const availableSpots = Math.max((event.capacity || 0) - (totalRegistrations || 0), 0)
+    // Seats held by other visitors are out of sale for a few minutes; the visitor's own hold is not.
+    const holderKey = new URL(request.url).searchParams.get('holder')
+    const heldByOthers = await sumActiveHolds(admin, event.id, holderKey)
+    const availableSpots = Math.max((event.capacity || 0) - (totalRegistrations || 0) - heldByOthers, 0)
     // Same tier seating as the payment API, so the checkout shows the price that will be charged.
     const tierRegistrationCounts = await fetchTierRegistrationCounts(admin, event.id)
 

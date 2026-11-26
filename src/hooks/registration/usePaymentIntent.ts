@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { PricingSummary } from '@/components/registration/types'
 import { trackBeginCheckout } from '@/lib/analytics/checkoutEvents'
 import { readUtmParams } from '@/lib/attribution/utm'
+import { getHolderKey } from '@/lib/checkout/holderKey'
 import { buildPaymentIntentRequest } from '@/lib/checkout/paymentIntentRequest'
 import type { SignedDraft } from '@/lib/checkout/registrationRequest'
 import type { Event } from '@/types/Event'
@@ -38,7 +39,7 @@ export function usePaymentIntent(event: Pick<Event, 'id' | 'slug' | 'title'>, am
         const response = await fetch('/api/stripe/create-payment-intent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildPaymentIntentRequest(draft, readUtmParams())),
+          body: JSON.stringify(buildPaymentIntentRequest(draft, readUtmParams(), getHolderKey() ?? undefined)),
         })
         const data = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(data.error || 'Impossible de préparer le paiement.')

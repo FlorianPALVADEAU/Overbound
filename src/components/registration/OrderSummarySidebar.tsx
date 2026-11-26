@@ -18,6 +18,8 @@ interface OrderSummarySidebarProps {
   groupDiscountLabels: string[]
   /** Honest reasons to add a bib: the next group tier. */
   nudges?: string[]
+  /** The seat reservation notice, when the server holds seats for this visitor. */
+  holdNotice?: ReactNode
   /** Why the order cannot be priced or a code was left out, in the visitor's words. */
   pricingNotices: string[]
   appliedPromos: AppliedPromo[]
@@ -42,6 +44,7 @@ export default function OrderSummarySidebar({
   upsellCount,
   groupDiscountLabels,
   nudges = [],
+  holdNotice,
   pricingNotices,
   appliedPromos,
   promoInput,
@@ -71,6 +74,8 @@ export default function OrderSummarySidebar({
           ))}
         </div>
       )}
+
+      {holdNotice ? <div className="mt-3 hidden lg:block">{holdNotice}</div> : null}
 
       {nudges.map((nudge) => (
         <p key={nudge} className="mt-3 rounded-xl bg-primary/10 p-3 text-sm font-medium text-foreground">

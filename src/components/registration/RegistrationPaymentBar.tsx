@@ -36,6 +36,8 @@ interface RegistrationPaymentBarProps {
   onPayment: () => void
   /** Full order, opened by a tap on the total. */
   detail?: ReactNode
+  /** The seat reservation notice, above the total. */
+  holdNotice?: ReactNode
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`
@@ -51,6 +53,7 @@ export default function RegistrationPaymentBar({
   submissionMessage,
   onPayment,
   detail,
+  holdNotice,
 }: RegistrationPaymentBarProps) {
   const cart = [ticketCount > 0 ? plural(ticketCount, 'billet') : null, upsellCount > 0 ? plural(upsellCount, 'option') : null]
     .filter(Boolean)
@@ -64,6 +67,8 @@ export default function RegistrationPaymentBar({
           <AlertDescription className="text-xs">{submissionMessage.text}</AlertDescription>
         </Alert>
       ) : null}
+
+      {holdNotice ? <div className="mx-3 mt-2">{holdNotice}</div> : null}
 
       <div className="flex items-center gap-3 p-3">
         <div className="min-w-0 flex-1">

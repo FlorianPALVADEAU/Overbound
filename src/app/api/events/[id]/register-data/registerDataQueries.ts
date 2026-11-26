@@ -4,6 +4,7 @@ import type { Ticket } from '@/types/Ticket'
 import type { Upsell } from '@/types/Upsell'
 import type { EventPriceTier } from '@/types/EventPriceTier'
 import type { TshirtOffer } from '@/lib/tshirtOffer'
+import { getHolderKey } from '@/lib/checkout/holderKey'
 
 export interface EventRegisterDataResponse {
   event: Event & { tickets?: Ticket[]; price_tiers?: EventPriceTier[] }
@@ -27,6 +28,8 @@ const fetchEventRegisterData = async (eventId: string, initialTicketId?: string 
   if (initialTicketId) {
     params.set('ticket', initialTicketId)
   }
+  const holder = getHolderKey()
+  if (holder) params.set('holder', holder)
   const response = await fetch(
     `/api/events/${eventId}/register-data${params.toString() ? `?${params.toString()}` : ''}`,
     { cache: 'no-store' },
