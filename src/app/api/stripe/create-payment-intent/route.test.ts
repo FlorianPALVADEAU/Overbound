@@ -63,6 +63,8 @@ interface Database {
   upsells: Array<{ id: string; type: string; price_cents: number }>
   promos: ReturnType<typeof promoRow>[]
   registrationCount: number
+  /** Seats held by other visitors' checkouts. */
+  heldSeats?: number
   tierCounts: Array<{ event_price_tier_id: string | null }>
   groups: Array<{ id: string; anchor_event_id: string; anchor_wave_index: number }>
   groupMembers: Array<{ group_id: string; profile_id: string }>
@@ -88,6 +90,7 @@ const fakeSupabase = (db: Database, { denyRegistrations = false, denyPromos = fa
       if (table === 'group_members') {
         return { data: db.groupMembers.find((m) => m.group_id === byGroup && m.profile_id === byProfile) ?? null, error: null }
       }
+      if (table === 'checkout_seat_holds') return { data: db.heldSeats ? [{ seats: db.heldSeats }] : [], error: null }
       if (table === 'event_waves') return { data: db.waves, error: null }
       if (table === 'groups') return { data: db.groups.find((g) => g.id === byId) ?? null, error: null }
       if (table === 'registrations') {
@@ -109,6 +112,8 @@ const fakeSupabase = (db: Database, { denyRegistrations = false, denyPromos = fa
         return query
       },
       is: () => query,
+      gt: () => query,
+      neq: () => query,
       limit: () => query,
       or: () => query,
       ilike: (_column: string, value: string) => {
@@ -281,6 +286,13 @@ describe('POST /api/stripe/create-payment-intent', () => {
 
   it('refuses an order larger than the seats left', async () => {
     db.registrationCount = 999
+    const response = await post(body())
+    expect(response.status).toBe(409)
+  })
+
+  it('does not sell seats that other visitors are holding', async () => {
+    db.registrationCount = 0
+    db.heldSeats = 999
     const response = await post(body())
     expect(response.status).toBe(409)
   })
