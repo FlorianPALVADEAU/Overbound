@@ -422,7 +422,7 @@ export default function MultiStepEventRegistration({
         isBusy={isBusy}
         submissionMessage={submission.message}
         onPayment={submission.submit}
-        holdNotice={holdNotice}
+        holdNotice={<SeatHoldNotice hold={seatHold.state} onExpire={seatHold.markExpired} compact />}
       />
 
       <Dialog open={authReason !== null} onOpenChange={(open) => !open && setAuthReason(null)}>
