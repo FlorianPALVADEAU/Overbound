@@ -412,6 +412,12 @@ export default function MultiStepEventRegistration({
         </aside>
       </div>
 
+      {seatHold.state.status !== 'none' ? (
+        <div className="fixed inset-x-0 top-0 z-50 bg-background pt-[env(safe-area-inset-top)] lg:hidden">
+          <SeatHoldNotice hold={seatHold.state} onExpire={seatHold.markExpired} compact />
+        </div>
+      ) : null}
+
       <RegistrationPaymentBar
         totalCents={summary.totalDue}
         currency={summary.currency}
@@ -422,7 +428,6 @@ export default function MultiStepEventRegistration({
         isBusy={isBusy}
         submissionMessage={submission.message}
         onPayment={submission.submit}
-        holdNotice={<SeatHoldNotice hold={seatHold.state} onExpire={seatHold.markExpired} compact />}
       />
 
       <Dialog open={authReason !== null} onOpenChange={(open) => !open && setAuthReason(null)}>

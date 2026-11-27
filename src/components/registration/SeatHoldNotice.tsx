@@ -60,14 +60,14 @@ export default function SeatHoldNotice({ hold, onExpire, compact = false }: Seat
       <div className="min-w-0 flex-1">
         <p className={cn('font-semibold leading-tight', compact ? 'text-sm' : 'text-base')}>
           {urgent
-            ? `Dernière minute : ${plural ? 'tes places sont' : 'ta place est'} bientôt remise en vente`
+            ? `Ta réservation expire dans quelques secondes`
             : warning
-              ? `${plural ? 'Tes places sont réservées' : 'Ta place est réservée'} encore quelques minutes`
-              : `On te réserve ${plural ? 'tes places' : 'ta place'}, finalise vite`}
+              ? `Plus que quelques minutes pour finaliser`
+              : `${plural ? 'Tes places sont réservées' : 'Ta place est réservée'} pour toi`}
         </p>
         {compact ? null : (
           <p className={cn('text-xs', warning ? 'text-background/80' : 'text-muted-foreground')}>
-            Passé ce délai, {plural ? 'elles peuvent' : 'elle peut'} être prises par quelqu'un d'autre.
+            Ensuite, {plural ? 'elles sont remises' : 'elle est remise'} en vente.
           </p>
         )}
       </div>
