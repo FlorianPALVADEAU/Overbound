@@ -16,7 +16,7 @@ interface SeatHoldNoticeProps {
 const WARNING_BELOW_MS = 5 * 60_000
 const URGENT_BELOW_MS = 60_000
 
-/** The real reservation, with the real deadline: it turns orange then red as the real deadline nears. */
+/** The real reservation, with the real deadline: red from the start, solid red and pulsing as the real deadline nears. */
 export default function SeatHoldNotice({ hold, onExpire, compact = false }: SeatHoldNoticeProps) {
   const [now, setNow] = useState(() => Date.now())
   const expiresAt = hold.status === 'held' ? hold.expiresAt : null
@@ -50,33 +50,32 @@ export default function SeatHoldNotice({ hold, onExpire, compact = false }: Seat
     <div
       role="status"
       className={cn(
-        'flex items-center gap-3 rounded-xl border transition-colors duration-300',
-        compact ? 'p-2' : 'p-3',
-        urgent
-          ? 'border-destructive/40 bg-destructive/15'
-          : warning
-            ? 'border-warning/40 bg-warning/15'
-            : 'border-primary/40 bg-primary/10',
+        'flex items-center gap-3 rounded-xl border-2 border-destructive transition-colors duration-300',
+        compact ? 'p-2' : 'p-4',
+        warning ? 'bg-destructive text-background shadow-lg' : 'bg-destructive/15 text-foreground',
+        urgent && 'motion-safe:animate-pulse',
       )}
     >
-      <Clock
-        aria-hidden
-        className={cn('size-6 shrink-0', urgent ? 'text-destructive motion-safe:animate-pulse' : warning ? 'text-warning' : 'text-primary')}
-      />
+      <Clock aria-hidden className={cn('shrink-0', compact ? 'size-6' : 'size-8', warning ? 'text-background' : 'text-destructive')} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold leading-tight">
+        <p className={cn('font-semibold leading-tight', compact ? 'text-sm' : 'text-base')}>
           {urgent
             ? `Dernière minute : ${plural ? 'tes places sont' : 'ta place est'} bientôt remise en vente`
             : warning
               ? `${plural ? 'Tes places sont réservées' : 'Ta place est réservée'} encore quelques minutes`
               : `On te réserve ${plural ? 'tes places' : 'ta place'}, finalise vite`}
         </p>
-        {compact ? null : <p className="text-xs text-muted-foreground">Passé ce délai, {plural ? 'elles peuvent' : 'elle peut'} être prises par quelqu'un d'autre.</p>}
+        {compact ? null : (
+          <p className={cn('text-xs', warning ? 'text-background/80' : 'text-muted-foreground')}>
+            Passé ce délai, {plural ? 'elles peuvent' : 'elle peut'} être prises par quelqu'un d'autre.
+          </p>
+        )}
       </div>
       <span
         className={cn(
-          'shrink-0 font-display text-title uppercase tabular-nums',
-          urgent ? 'text-destructive' : warning ? 'text-warning' : 'text-foreground',
+          'shrink-0 font-display uppercase tabular-nums',
+          compact ? 'text-title' : 'text-display-md',
+          warning ? 'text-background' : 'text-destructive',
         )}
       >
         {formatCountdown(remaining)}
