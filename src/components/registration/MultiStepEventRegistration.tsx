@@ -333,31 +333,23 @@ export default function MultiStepEventRegistration({
               </RegistrationSection>
             ) : null}
 
-            {totalParticipants > 0 ? (
+            {totalParticipants > 0 && hasUpsells ? (
               <RegistrationSection index={3} title="Options" optional>
-                <div className="space-y-3">
-                    <FlexibleTicketOption
-                      participants={participants}
-                      onChange={(participantId, flexible) => handleParticipantChange(participantId, 'flexible', flexible)}
-                    />
-                    {hasUpsells ? (
-                      <OptionsStep
-                        upsells={upsells}
-                        selectedUpsells={upsellState.selectedUpsells}
-                        participants={participants}
-                        defaultCurrency={currency}
-                        onSetForParticipant={upsellState.setUpsellForParticipant}
-                        onSetForAll={upsellState.setUpsellForAll}
-                        onClear={upsellState.clearUpsell}
-                        onSizeForAll={upsellState.setUpsellSizeForAll}
-                      />
-                    ) : null}
-                </div>
+                <OptionsStep
+                  upsells={upsells}
+                  selectedUpsells={upsellState.selectedUpsells}
+                  participants={participants}
+                  defaultCurrency={currency}
+                  onSetForParticipant={upsellState.setUpsellForParticipant}
+                  onSetForAll={upsellState.setUpsellForAll}
+                  onClear={upsellState.clearUpsell}
+                  onSizeForAll={upsellState.setUpsellSizeForAll}
+                />
               </RegistrationSection>
             ) : null}
 
             {totalParticipants > 0 ? (
-              <RegistrationSection index={4} title="Décharge et signature" isComplete={validation.sections.confirmation}>
+              <RegistrationSection index={hasUpsells ? 4 : 3} title="Décharge et signature" isComplete={validation.sections.confirmation}>
                 <ConfirmationStep
                     disclaimerAccepted={consents.disclaimerAccepted}
                     rulebookAccepted={consents.rulebookAccepted}
@@ -379,8 +371,17 @@ export default function MultiStepEventRegistration({
               </RegistrationSection>
             ) : null}
 
+            {totalParticipants > 0 ? (
+              <div className="py-6">
+                <FlexibleTicketOption
+                  participants={participants}
+                  onChange={(participantId, flexible) => handleParticipantChange(participantId, 'flexible', flexible)}
+                />
+              </div>
+            ) : null}
+
             {totalParticipants > 0 && summary.totalDue >= MIN_CARD_AMOUNT_CENTS ? (
-              <RegistrationSection index={5} title="Paiement">
+              <RegistrationSection index={hasUpsells ? 5 : 4} title="Paiement">
                 <PaymentSection ref={cardPaymentRef} amountCents={summary.totalDue} currency={summary.currency} />
               </RegistrationSection>
             ) : null}
