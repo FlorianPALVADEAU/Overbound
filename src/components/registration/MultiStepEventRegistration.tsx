@@ -376,6 +376,7 @@ export default function MultiStepEventRegistration({
                 <FlexibleTicketOption
                   participants={participants}
                   onChange={(participantId, flexible) => handleParticipantChange(participantId, 'flexible', flexible)}
+                  error={showErrors ? validation.flexibleError : null}
                 />
               </div>
             ) : null}

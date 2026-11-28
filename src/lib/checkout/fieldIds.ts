@@ -53,3 +53,6 @@ export const CONSENT_FIELD_IDS = {
 export type ConsentField = keyof typeof CONSENT_FIELD_IDS
 
 export const TICKETS_SECTION_ID = 'checkout-tickets'
+
+/** The "billet flexible" choice: with or without, one answer per bib. */
+export const FLEXIBLE_SECTION_ID = 'checkout-flexible'

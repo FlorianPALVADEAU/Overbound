@@ -1,12 +1,13 @@
 import type { Participant } from '@/components/registration/types'
 import { needsHealthDataConsent } from '@/lib/legal/healthData'
-import { CONSENT_FIELD_IDS, participantFieldId, TICKETS_SECTION_ID, type ConsentField, type ParticipantField } from './fieldIds'
+import { CONSENT_FIELD_IDS, FLEXIBLE_SECTION_ID, participantFieldId, TICKETS_SECTION_ID, type ConsentField, type ParticipantField } from './fieldIds'
 import { isParticipantOffered, isTshirtSize, type TshirtOffer } from '@/lib/tshirtOffer'
 import { isPlausibleEmail, MINOR_CONTACT_FIELDS } from './minorContacts'
 import { isParticipantSex } from './participantSex'
 import { ageRefusalMessage, classifyParticipantAge } from './participantAge'
 
 export const REQUIRED_MESSAGE = 'Ce champ est obligatoire.'
+export const FLEXIBLE_CHOICE_MESSAGE = 'Choisis avec ou sans billet flexible pour continuer.'
 
 export interface CheckoutValidationInput {
   participants: Participant[]
@@ -38,6 +39,8 @@ export interface CheckoutValidation {
   sections: { tickets: boolean; participants: boolean; confirmation: boolean }
   participantErrors: Record<string, ParticipantErrors>
   consentErrors: Partial<Record<ConsentField, string>>
+  /** Set while a bib has no answer yet to the flexible option: nothing is pre-ticked, the visitor decides. */
+  flexibleError: string | null
   /** Where to take the visitor first: the earliest problem in reading order. */
   firstInvalidId: string | null
 }
@@ -105,6 +108,10 @@ export const validateCheckout = (input: CheckoutValidationInput): CheckoutValida
     Object.values(participantErrors).every((errors) => Object.keys(errors).length === 0)
   const consentErrors = consentErrorsOf(input)
   const confirmationValid = Object.keys(consentErrors).length === 0
+  const flexibleError =
+    input.participants.length > 0 && input.participants.some((participant) => participant.flexible === undefined)
+      ? FLEXIBLE_CHOICE_MESSAGE
+      : null
 
   const firstParticipantError = input.participants
     .flatMap((participant) =>
@@ -116,12 +123,15 @@ export const validateCheckout = (input: CheckoutValidationInput): CheckoutValida
   const firstConsentError = (Object.keys(CONSENT_FIELD_IDS) as ConsentField[]).find((field) => consentErrors[field])
 
   return {
-    isValid: ticketsValid && participantsValid && confirmationValid,
+    isValid: ticketsValid && participantsValid && confirmationValid && flexibleError === null,
     sections: { tickets: ticketsValid, participants: ticketsValid && participantsValid, confirmation: confirmationValid },
     participantErrors,
     consentErrors,
+    flexibleError,
     firstInvalidId: !ticketsValid
       ? TICKETS_SECTION_ID
-      : (firstParticipantError ?? (firstConsentError ? CONSENT_FIELD_IDS[firstConsentError] : null)),
+      : (firstParticipantError ??
+        (firstConsentError ? CONSENT_FIELD_IDS[firstConsentError] : null) ??
+        (flexibleError ? FLEXIBLE_SECTION_ID : null)),
   }
 }

@@ -44,6 +44,22 @@ describe('validateCheckout', () => {
     expect(result.isValid).toBe(false)
   })
 
+  it('asks every bib to answer the flexible option, nothing is pre-ticked', () => {
+    const result = validateCheckout(input({ participants: [participant({ flexible: undefined })] }))
+    expect(result.flexibleError).toBe('Choisis avec ou sans billet flexible pour continuer.')
+    expect(result.firstInvalidId).toBe('checkout-flexible')
+    expect(result.isValid).toBe(false)
+  })
+
+  it('takes "without" as an answer', () => {
+    expect(validateCheckout(input({ participants: [participant({ flexible: false })] })).flexibleError).toBeNull()
+  })
+
+  it('points at a missing field before the flexible choice', () => {
+    const result = validateCheckout(input({ participants: [participant({ flexible: undefined, lastName: '' })] }))
+    expect(result.firstInvalidId).toBe('participant-1-lastName')
+  })
+
   it('refuses a participant under 18 on the event day', () => {
     const result = validateCheckout(input({ participants: [participant({ birthDate: '2010-01-01' })] }))
     expect(result.participantErrors['participant-1']?.birthDate).toContain('18 ans')

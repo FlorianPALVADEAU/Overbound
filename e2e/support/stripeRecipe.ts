@@ -65,6 +65,8 @@ export const setTicketQuantity = async (page: Page, ticketName: 'OPEN' | 'RANKED
 
 export const fillParticipant = async (page: Page, n: number, { wave }: { wave: boolean }) => {
   const id = (field: string) => page.locator(`#participant-${n}-${field}`)
+  // The flexible choice is mandatory: answer "sans" once; setFlexible may switch it to "avec".
+  if (n === 1) await declineFlexible(page)
   // With several participants, a folded panel renders no field: open its header first.
   // Direct child only: the wave picker inside the panel is also a button with aria-expanded="false".
   const folded = page.locator(`#participant-panel-participant-${n} > button[aria-expanded="false"]`)
@@ -85,6 +87,11 @@ export const fillParticipant = async (page: Page, n: number, { wave }: { wave: b
 
 export const setFlexible = async (page: Page, n: number) => {
   await page.locator(`#participant-${n}-flexible`).click()
+}
+
+/** Answers "Sans option": the flexible choice is mandatory, nothing is pre-ticked. */
+export const declineFlexible = async (page: Page) => {
+  await page.locator('#checkout-flexible-none').click()
 }
 
 /** Ticks the OPEN option of a RANKED participant and picks the SAS at `optionIndex` (0-based) of the picker. */

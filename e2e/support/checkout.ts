@@ -183,6 +183,8 @@ export interface StubParticipant {
 export const fillParticipant = async (page: Page, position: number, participant: StubParticipant) => {
   if (position > 1) await page.getByRole('button').filter({ hasText: 'À compléter' }).first().click()
   const field = (name: string) => page.locator(`#participant-${position}-${name}`)
+  // The flexible choice is mandatory, nothing is pre-ticked.
+  if (position === 1) await page.locator('#checkout-flexible-none').click()
   await fillBirthDate(field('birthDate'), participant.birthDate)
   await field('firstName').fill(participant.firstName)
   await field('lastName').fill(participant.lastName)

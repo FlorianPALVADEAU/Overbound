@@ -15,7 +15,7 @@ const emptyParticipant = (position: number, ticketId: string, buyer: EventUser |
     emergencyContactPhone: '',
     medicalInfo: '',
     healthDataConsent: false,
-    flexible: false,
+    flexible: undefined,
     selectedWaveIndex: null,
     companion: false,
     companionWaveIndex: null,

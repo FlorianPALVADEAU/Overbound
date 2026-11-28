@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Undo2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Check, X } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
+import { FLEXIBLE_SECTION_ID } from '@/lib/checkout/fieldIds'
 import { joinName } from '@/lib/registration'
 import { FLEXIBLE_REFUND_DEADLINE_DAYS, FLEXIBLE_TICKET_FEE_CENTS } from '@/lib/tickets/flexibleTicket'
 import { cn } from '@/lib/utils'
@@ -12,98 +12,162 @@ import type { Participant } from './types'
 interface FlexibleTicketOptionProps {
   participants: Participant[]
   onChange: (participantId: string, flexible: boolean) => void
+  /** Set once the visitor tried to pay without answering. */
+  error?: string | null
 }
 
 const LONG_LIST = 8
 
 const formatFee = () => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(FLEXIBLE_TICKET_FEE_CENTS / 100)
 
+type Mode = 'undecided' | 'with' | 'without' | 'some'
+
+const modeOf = (participants: Participant[]): Mode => {
+  if (participants.every((participant) => participant.flexible === undefined)) return 'undecided'
+  if (participants.every((participant) => participant.flexible === true)) return 'with'
+  if (participants.every((participant) => participant.flexible === false)) return 'without'
+  return 'some'
+}
+
+interface ChoiceCardProps {
+  id?: string
+  selected: boolean
+  title: string
+  price: string
+  badge?: string
+  points: Array<{ ok: boolean; text: string }>
+  onSelect: () => void
+}
+
+/** One of the two answers: what it costs and what it means, written out, no hidden pop-up. */
+function ChoiceCard({ id, selected, title, price, badge, points, onSelect }: ChoiceCardProps) {
+  return (
+    <button
+      type="button"
+      id={id}
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        'flex min-h-11 w-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors duration-200',
+        selected ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/60',
+      )}
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className="flex flex-wrap items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'flex size-5 shrink-0 items-center justify-center rounded-full border-2',
+              selected ? 'border-primary bg-primary text-background' : 'border-border',
+            )}
+          >
+            {selected ? <Check className="size-3" /> : null}
+          </span>
+          <span className="text-base font-semibold">{title}</span>
+          {badge ? (
+            <span className="rounded-full bg-primary px-2 py-0.5 text-label font-semibold uppercase text-background">{badge}</span>
+          ) : null}
+        </span>
+        <span className="shrink-0 text-base font-semibold text-primary">{price}</span>
+      </span>
+      <ul className="space-y-2 text-sm text-muted-foreground">
+        {points.map((point) => (
+          <li key={point.text} className="flex items-start gap-2">
+            {point.ok ? (
+              <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+            ) : (
+              <X aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
+            )}
+            <span>{point.text}</span>
+          </li>
+        ))}
+      </ul>
+    </button>
+  )
+}
+
 /**
- * Same frame as the other options (UpsellCard): tile, name and price, one
- * sentence, then "Personne / Tous / Choisir" (or a single Ajouter button for
- * one participant). The fee is per bib, so the choice is per participant.
+ * The visitor answers for every bib: with or without. Nothing is pre-ticked,
+ * both consequences are written next to the choice, and the pay button stays
+ * enabled: paying unanswered brings the visitor back here.
  */
-export default function FlexibleTicketOption({ participants, onChange }: FlexibleTicketOptionProps) {
+export default function FlexibleTicketOption({ participants, onChange, error }: FlexibleTicketOptionProps) {
   const [showList, setShowList] = useState(false)
   const total = participants.length
-  const taking = participants.filter((participant) => participant.flexible === true).length
-  const mode: 'none' | 'all' | 'some' = taking === 0 ? 'none' : taking === total ? 'all' : 'some'
+  const mode = modeOf(participants)
   const setAll = (flexible: boolean) => participants.forEach((participant) => onChange(participant.id, flexible))
   const nameOf = (participant: Participant, index: number) =>
     joinName(participant.firstName, participant.lastName) || `Participant ${index + 1}`
+  // Choosing person by person answers for everyone: a bib left untouched stays "without".
+  const toggleOne = (participantId: string, checked: boolean) => {
+    participants.forEach((participant) => {
+      if (participant.id === participantId) onChange(participant.id, checked)
+      else if (participant.flexible === undefined) onChange(participant.id, false)
+    })
+  }
 
   return (
-    <div className={cn('rounded-2xl border bg-card p-5 transition-colors', taking > 0 ? 'border-primary ring-1 ring-primary' : 'border-border')}>
-      <div className="flex items-start gap-4">
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-muted text-primary" aria-hidden="true">
-          <Undo2 className="size-6" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-base font-semibold">Billet flexible</p>
-            <p className="shrink-0 text-base font-semibold text-primary">{formatFee()}</p>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Annule sans justificatif et récupère le prix du billet jusqu&apos;à {FLEXIBLE_REFUND_DEADLINE_DAYS} jours avant
-            l&apos;événement, depuis ton espace.
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Un par participant. Les frais de l&apos;option ne sont pas remboursés, et elle est perdue si le billet est transféré.
-          </p>
-        </div>
+    <div
+      id={FLEXIBLE_SECTION_ID}
+      tabIndex={-1}
+      className={cn('space-y-3 rounded-2xl outline-none', error && 'ring-2 ring-destructive ring-offset-4 ring-offset-background')}
+    >
+      <div>
+        <h3 className="text-base font-semibold">Et si tu ne peux pas venir ?</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choisis une option{total > 1 ? ' pour tes billets' : ''}.
+        </p>
       </div>
 
-      {total === 1 ? (
-        <div className="mt-4">
-          <Button
+      <div role="group" aria-label="Billet flexible" className="grid gap-3 md:grid-cols-2">
+        <ChoiceCard
+          id={total === 1 ? `${participants[0]?.id}-flexible` : undefined}
+          selected={mode === 'with'}
+          title="Billet flexible"
+          badge="Recommandé"
+          price={`+${formatFee()}${total > 1 ? ' / billet' : ''}`}
+          points={[
+            { ok: true, text: `Annule sans justificatif jusqu'à ${FLEXIBLE_REFUND_DEADLINE_DAYS} jours avant l'événement, depuis ton espace.` },
+            { ok: true, text: 'Tu récupères le prix du billet.' },
+            { ok: false, text: 'Les frais de l’option ne sont pas remboursés, et elle est perdue si le billet est transféré.' },
+          ]}
+          onSelect={() => {
+            setAll(true)
+            setShowList(false)
+          }}
+        />
+        <ChoiceCard
+          id="checkout-flexible-none"
+          selected={mode === 'without'}
+          title="Sans option"
+          price="0 €"
+          points={[
+            { ok: false, text: 'Inscription définitive : aucun remboursement en cas d’empêchement, quelle qu’en soit la raison.' },
+            { ok: true, text: 'Tu peux toujours transférer ton dossard à quelqu’un d’autre.' },
+          ]}
+          onSelect={() => {
+            setAll(false)
+            setShowList(false)
+          }}
+        />
+      </div>
+
+      {error ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
+
+      {total > 1 ? (
+        <div className="space-y-2">
+          <button
             type="button"
-            id={`${participants[0].id}-flexible`}
-            size="cta"
-            variant={mode === 'all' ? 'default' : 'outline'}
-            className="w-full"
-            aria-pressed={mode === 'all'}
-            onClick={() => setAll(mode !== 'all')}
+            onClick={() => setShowList((open) => !open)}
+            aria-expanded={showList || mode === 'some'}
+            className="min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            {mode === 'all' ? (
-              <>
-                <Check className="mr-2 h-4 w-4" /> Ajouté
-              </>
-            ) : (
-              'Ajouter'
-            )}
-          </Button>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-3">
-          <div role="group" aria-label="Pour qui : billet flexible" className="grid grid-cols-3 gap-2">
-            {[
-              { id: 'none', label: 'Personne', active: mode === 'none', onClick: () => { setAll(false); setShowList(false) } },
-              { id: 'all', label: `Tous (${total})`, active: mode === 'all', onClick: () => { setAll(true); setShowList(false) } },
-              { id: 'some', label: 'Choisir', active: mode === 'some' || showList, onClick: () => setShowList(true) },
-            ].map((option) => (
-              <Button
-                key={option.id}
-                type="button"
-                variant={option.active ? 'default' : 'outline'}
-                className="h-11 px-2"
-                aria-pressed={option.active}
-                onClick={option.onClick}
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
-
-          {mode === 'all' && !showList ? (
-            <button
-              type="button"
-              onClick={() => setShowList(true)}
-              className="min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Retirer quelqu’un
-            </button>
-          ) : null}
-
+            {showList || mode === 'some' ? 'Masquer le choix par personne' : 'Choisir personne par personne'}
+          </button>
           {showList || mode === 'some' ? (
             <ul className={cn('divide-y divide-border', total > LONG_LIST && 'max-h-96 overflow-y-auto pr-1')}>
               {participants.map((participant, index) => (
@@ -112,16 +176,17 @@ export default function FlexibleTicketOption({ participants, onChange }: Flexibl
                     <Checkbox
                       id={`${participant.id}-flexible`}
                       checked={participant.flexible === true}
-                      onCheckedChange={(checked) => onChange(participant.id, checked === true)}
+                      onCheckedChange={(checked) => toggleOne(participant.id, checked === true)}
                     />
-                    <span className="min-w-0 truncate">{nameOf(participant, index)}</span>
+                    <span className="min-w-0 flex-1 truncate">{nameOf(participant, index)}</span>
+                    <span className="shrink-0 text-muted-foreground">{formatFee()}</span>
                   </label>
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
