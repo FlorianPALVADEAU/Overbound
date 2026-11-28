@@ -114,7 +114,7 @@ export default function FlexibleTicketOption({ participants, onChange, error }: 
       className={cn('space-y-3 rounded-2xl outline-none', error && 'ring-2 ring-destructive ring-offset-4 ring-offset-background')}
     >
       <div>
-        <h3 className="text-base font-semibold">Un imprévu avant l\u2019événement ?</h3>
+        <h3 className="text-base font-semibold">Un imprévu avant l&apos;événement ?</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Pour {formatFee()}{total > 1 ? ' par billet' : ''}, tu récupères ton argent si tu ne peux pas venir.
         </p>
@@ -145,6 +145,7 @@ export default function FlexibleTicketOption({ participants, onChange, error }: 
           points={[
             { ok: false, text: 'Inscription définitive : si tu ne peux pas venir, tu perds le prix du billet, quelle qu\u2019en soit la raison.' },
             { ok: false, text: `Tu peux transférer ton dossard à quelqu\u2019un d\u2019autre, mais c\u2019est ${formatTransferFee(TICKET_TRANSFER_FEE_CENTS)} de frais, sans remboursement.` },
+            { ok: false, text: 'Aucune modification possible sur ton billet, pas de changement de format de course.' },
           ]}
           onSelect={() => {
             setAll(false)
