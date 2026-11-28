@@ -30,6 +30,8 @@ OR Request Path Equals /api/registrations/create
 OR Request Path Equals /api/unsubscribe
 ```
 
+**À ajouter (2026-11-28)** : `/api/checkout/hold` (réservation de places, ouverte aux anonymes) et `/api/checkout/reminder` (rappel email, ouvert aux anonymes). Même règle, même seuil, via le dashboard Vercel : aucune protection réseau n'existe pour eux aujourd'hui.
+
 - Rate Limit : Fixed Window, **10 requêtes / 60 secondes**, clé **IP Address**
 - Then : **Too Many Requests (429)**
 

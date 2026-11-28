@@ -26,6 +26,7 @@ import { birthDateRefusals } from '@/lib/checkout/ageRefusals'
 import { isOpenFormatTicket } from '@/lib/openSas'
 import { groupDiscountLabel } from '@/lib/orderPricing/groupDiscount'
 import { pricingErrorMessage, promoRejectionMessage } from '@/lib/orderPricing'
+import CheckoutReminderCapture from './CheckoutReminderCapture'
 import ConfirmationStep from './ConfirmationStep'
 import FlexibleTicketOption from './FlexibleTicketOption'
 import InlineAuthStep from './InlineAuthStep'
@@ -411,6 +412,13 @@ export default function MultiStepEventRegistration({
             submissionMessage={submission.message}
             payAction={payButton}
           />
+          <div className="mt-4">
+            <CheckoutReminderCapture
+              eventId={event.id}
+              ticketId={Object.entries(ticketSelections).find(([, quantity]) => quantity > 0)?.[0] ?? null}
+              defaultEmail={user?.email ?? null}
+            />
+          </div>
         </aside>
       </div>
 

@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { sendEventPrepEmail, sendPostEventThankYouEmail } from '@/lib/email'
 import { getLastEmailLog, recordEmailLog } from '@/lib/email/emailLogs'
 import { sendInactiveUserWinback, sendAbandonedCheckoutReminders } from '@/lib/email/reactivation'
+import { sendCheckoutReminders } from '@/lib/email/checkoutReminders'
 import { sendAdminDigest } from '@/lib/email/adminDigest'
 import { sendVolunteerRecruitmentDigest } from '@/lib/email/volunteers'
 import { formatProfileName } from '@/lib/account/profile'
@@ -48,6 +49,7 @@ export async function GET(request: NextRequest) {
   const thankYouSent = await sendPostEventThankYouBatch(admin)
   const inactiveSent = await sendInactiveUserWinback()
   const abandonedSent = await sendAbandonedCheckoutReminders()
+  const checkoutRemindersSent = await sendCheckoutReminders()
   const adminDigestSent = await sendAdminDigest({ lookbackMinutes: 60 })
   const volunteerRecruitmentSent = await sendVolunteerRecruitmentDigest({ lookaheadDays: 30 })
 
@@ -57,6 +59,7 @@ export async function GET(request: NextRequest) {
     thankYouSent,
     inactiveSent,
     abandonedSent,
+    checkoutRemindersSent,
     adminDigestSent,
     volunteerRecruitmentSent,
   })

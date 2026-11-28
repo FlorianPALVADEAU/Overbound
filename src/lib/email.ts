@@ -13,6 +13,7 @@ import PriceChangeReminderEmail from '@/emails/PriceChangeReminderEmail'
 import PromoCampaignEmail from '@/emails/PromoCampaignEmail'
 import InactiveUserEmail from '@/emails/InactiveUserEmail'
 import AbandonedCheckoutEmail from '@/emails/AbandonedCheckoutEmail'
+import CheckoutReminderEmail from '@/emails/CheckoutReminderEmail'
 import ReceiptEmail from '@/emails/ReceiptEmail'
 import { EventUpdateEmail } from '@/emails/EventUpdateEmail'
 import AdminDigestEmail from '@/emails/AdminDigestEmail'
@@ -449,6 +450,19 @@ export async function sendAbandonedCheckoutEmail(params: {
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
     subject: `Ton inscription à ${params.eventTitle} est presque terminée`,
+    html,
+  })
+}
+
+/** The single reminder a visitor requested from the checkout (transactional: no list, no consent to marketing). */
+export async function sendCheckoutReminderEmail(params: { to: string; eventTitle: string; resumeUrl: string }) {
+  const html = await renderEmail(CheckoutReminderEmail({ eventTitle: params.eventTitle, resumeUrl: params.resumeUrl }))
+
+  return resend.emails.send({
+    from: UNFORMAL_FROM,
+    replyTo: SUPPORT_REPLY_TO,
+    to: params.to,
+    subject: `Reprends ton inscription à ${params.eventTitle}`,
     html,
   })
 }

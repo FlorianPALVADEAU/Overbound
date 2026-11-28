@@ -33,3 +33,4 @@ Template: `docs/templates/fdr-template.md`
 - [FDR-0021 - Option OPEN (second dossard) sur un billet RANKED](./FDR-0021-open-companion-option.md) — Accepted
 - [FDR-0022 - Participation des mineurs de 16 et 17 ans (format OPEN)](./FDR-0022-minors-16-17-open-format.md) — Proposed
 - [FDR-0023 - Refonte du back-office : pilotage, participants, commandes](./FDR-0023-admin-dashboard-overhaul.md) — Accepted, migration à appliquer à la main
+- [FDR-0024 - Rappel par email demandé depuis le tunnel](./FDR-0024-checkout-reminder-email.md) — Proposed
