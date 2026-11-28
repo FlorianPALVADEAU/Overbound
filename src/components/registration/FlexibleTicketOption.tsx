@@ -5,6 +5,7 @@ import { Check, X } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FLEXIBLE_SECTION_ID } from '@/lib/checkout/fieldIds'
 import { joinName } from '@/lib/registration'
+import { TICKET_TRANSFER_FEE_CENTS, formatTransferFee } from '@/lib/tickets/transferPolicy'
 import { FLEXIBLE_REFUND_DEADLINE_DAYS, FLEXIBLE_TICKET_FEE_CENTS } from '@/lib/tickets/flexibleTicket'
 import { cn } from '@/lib/utils'
 import type { Participant } from './types'
@@ -113,9 +114,9 @@ export default function FlexibleTicketOption({ participants, onChange, error }: 
       className={cn('space-y-3 rounded-2xl outline-none', error && 'ring-2 ring-destructive ring-offset-4 ring-offset-background')}
     >
       <div>
-        <h3 className="text-base font-semibold">Et si tu ne peux pas venir ?</h3>
+        <h3 className="text-base font-semibold">Un imprévu avant l\u2019événement ?</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Choisis une option{total > 1 ? ' pour tes billets' : ''}.
+          Pour {formatFee()}{total > 1 ? ' par billet' : ''}, tu récupères ton argent si tu ne peux pas venir.
         </p>
       </div>
 
@@ -127,9 +128,9 @@ export default function FlexibleTicketOption({ participants, onChange, error }: 
           badge="Recommandé"
           price={`+${formatFee()}${total > 1 ? ' / billet' : ''}`}
           points={[
-            { ok: true, text: `Annule sans justificatif jusqu'à ${FLEXIBLE_REFUND_DEADLINE_DAYS} jours avant l'événement, depuis ton espace.` },
-            { ok: true, text: 'Tu récupères le prix du billet.' },
-            { ok: false, text: 'Les frais de l’option ne sont pas remboursés, et elle est perdue si le billet est transféré.' },
+            { ok: true, text: `Un imprévu ? Annule en quelques clics et récupère le prix de ton billet, jusqu'à ${FLEXIBLE_REFUND_DEADLINE_DAYS} jours avant l'événement.` },
+            { ok: true, text: 'Aucun justificatif, aucune explication à fournir.' },
+            { ok: false, text: 'Les frais de l\u2019option ne sont pas remboursés, et elle est perdue si le billet est transféré.' },
           ]}
           onSelect={() => {
             setAll(true)
@@ -142,8 +143,8 @@ export default function FlexibleTicketOption({ participants, onChange, error }: 
           title="Sans option"
           price="0 €"
           points={[
-            { ok: false, text: 'Inscription définitive : aucun remboursement en cas d’empêchement, quelle qu’en soit la raison.' },
-            { ok: true, text: 'Tu peux toujours transférer ton dossard à quelqu’un d’autre.' },
+            { ok: false, text: 'Inscription définitive : si tu ne peux pas venir, tu perds le prix du billet, quelle qu\u2019en soit la raison.' },
+            { ok: false, text: `Tu peux transférer ton dossard à quelqu\u2019un d\u2019autre, mais c\u2019est ${formatTransferFee(TICKET_TRANSFER_FEE_CENTS)} de frais, sans remboursement.` },
           ]}
           onSelect={() => {
             setAll(false)
