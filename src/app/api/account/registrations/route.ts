@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import QRCode from 'qrcode'
+import { QR_SCREEN_OPTIONS } from '@/lib/qrcode/screenOptions'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { resolveRequestUser } from '@/lib/auth/resolveRequestUser'
 import { pickProviderAvatar } from '@/lib/account/avatar'
@@ -332,7 +333,7 @@ export async function GET(request: Request) {
 
         const qrCodeDataUrl =
           registration.qr_code_token && registration.qr_code_token.length > 0
-            ? await QRCode.toDataURL(registration.qr_code_token)
+            ? await QRCode.toDataURL(registration.qr_code_token, QR_SCREEN_OPTIONS)
             : null
 
         return {

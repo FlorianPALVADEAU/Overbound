@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import QRCode from 'qrcode'
+import { QR_SCREEN_OPTIONS } from '@/lib/qrcode/screenOptions'
 import { createSupabaseServer } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
@@ -31,7 +32,7 @@ export async function GET(
     }
 
     const dataUrl = registration.qr_code_token
-      ? await QRCode.toDataURL(registration.qr_code_token)
+      ? await QRCode.toDataURL(registration.qr_code_token, QR_SCREEN_OPTIONS)
       : null
 
     return NextResponse.json({

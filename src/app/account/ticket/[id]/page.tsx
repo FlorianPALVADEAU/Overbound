@@ -6,5 +6,5 @@ export default async function LegacyTicketPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  redirect(`/account/tickets?ticket=${encodeURIComponent(id)}`)
+  redirect(`/account?ticket=${encodeURIComponent(id)}`)
 }

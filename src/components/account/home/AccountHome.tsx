@@ -5,13 +5,13 @@ import { useMemo } from 'react'
 import { useFeaturedEvent } from '@/app/api/events/featured/featuredEventQueries'
 import { AccountLinkRow } from '@/components/account/AccountLinkRow'
 import { AccountDataBoundary, type AuthenticatedAccountData } from '@/components/account/AccountDataBoundary'
-import { AccountScreen, AccountSection } from '@/components/account/AccountScreen'
+import { AccountScreen } from '@/components/account/AccountScreen'
 import { GroupHighlight } from '@/components/account/group/GroupHighlight'
 import { TransferReturnNotice } from '@/components/account/tickets/TransferReturnNotice'
 import { EventTickets } from '@/components/account/tickets/EventTickets'
 import { createTicketContext } from '@/components/account/tickets/ticketPresentation'
 import { Button } from '@/components/ui/button'
-import { formatMonthYear } from '@/lib/account/format'
+import { OFFICIAL_RULEBOOK_PDF_PATH, PARENTAL_AUTHORIZATION_PDF_PATH } from '@/constants/registration'
 import { getProfileCompletion } from '@/lib/account/profile'
 import { groupTicketsByEvent, pickFeaturedGroup } from '@/lib/account/tickets'
 
@@ -20,7 +20,7 @@ function AccountHomeContent({ user, profile, registrations }: AuthenticatedAccou
   const context = useMemo(() => createTicketContext(user, profile, now), [user, profile, now])
   const groups = useMemo(() => groupTicketsByEvent(registrations, now, user.email), [registrations, now, user.email])
   const featured = pickFeaturedGroup(groups)
-  const pastGroups = groups.filter((group) => group !== featured && group.phase === 'past')
+  const otherGroups = groups.filter((group) => group !== featured)
   const completion = getProfileCompletion(profile)
 
   return (
@@ -28,7 +28,25 @@ function AccountHomeContent({ user, profile, registrations }: AuthenticatedAccou
       <TransferReturnNotice />
 
       <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-14 lg:space-y-0">
-        <div>{featured ? <EventTickets group={featured} context={context} /> : <NothingToRun hasHistory={groups.length > 0} />}</div>
+        <div className="space-y-12">
+          {featured ? <EventTickets group={featured} context={context} /> : <NothingToRun hasHistory={groups.length > 0} />}
+          {otherGroups.map((group) => (
+            <div key={group.key} className="border-t border-border pt-10">
+              <EventTickets group={group} context={context} heading="h2" />
+            </div>
+          ))}
+          <p className="border-t border-border pt-5 text-sm text-muted-foreground">
+            <Link href={OFFICIAL_RULEBOOK_PDF_PATH} target="_blank" className="font-semibold text-foreground underline-offset-4 hover:underline">
+              Règlement officiel
+            </Link>{' '}
+            (PDF)
+            {' · '}
+            <Link href={PARENTAL_AUTHORIZATION_PDF_PATH} target="_blank" className="font-semibold text-foreground underline-offset-4 hover:underline">
+              Autorisation parentale
+            </Link>{' '}
+            (PDF, participants de 16 ou 17 ans)
+          </p>
+        </div>
 
         <aside className="space-y-8 lg:sticky lg:top-24">
           <GroupHighlight />
@@ -40,31 +58,6 @@ function AccountHomeContent({ user, profile, registrations }: AuthenticatedAccou
               detail={`Il manque : ${completion.missing.map((item) => item.label).join(', ')}`}
               emphasis
             />
-          ) : null}
-
-          {pastGroups.length > 0 ? (
-            <AccountSection
-              title="Mes éditions"
-              action={
-                <Link href="/account/tickets" className="text-xs font-semibold text-primary">
-                  Tout voir
-                </Link>
-              }
-            >
-              <ul>
-                {pastGroups.slice(0, 3).map((past) => (
-                  <li key={past.key}>
-                    <AccountLinkRow
-                      href="/account/tickets"
-                      title={past.title}
-                      detail={[formatMonthYear(past.date), `${past.tickets.length} dossard${past.tickets.length > 1 ? 's' : ''}`]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </AccountSection>
           ) : null}
         </aside>
       </div>

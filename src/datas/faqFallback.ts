@@ -113,7 +113,7 @@ export const faqFallback: FAQDocument[] = [
     category: 'inscriptions',
     order: 2,
     relatedLinks: [
-      { label: 'Mes billets', href: '/account/tickets' },
+      { label: 'Mes billets', href: '/account' },
       { label: 'CGV', href: '/cgv#transfert' },
     ],
   },

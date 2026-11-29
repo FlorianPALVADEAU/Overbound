@@ -33,6 +33,6 @@ describe('registrationSuccessPath', () => {
   })
 
   it('falls back to the tickets list', () => {
-    expect(registrationSuccessPath('ultra-arena', null)).toBe('/account/tickets')
+    expect(registrationSuccessPath('ultra-arena', null)).toBe('/account')
   })
 })

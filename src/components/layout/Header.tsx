@@ -212,7 +212,7 @@ export function Header({ user, profile, alerts, isLoading }: HeaderProps) {
   const userNavigation: NavigationItemType[] = user ? [
     { name: 'Mon compte', href: '/account', icon: UserIcon },
     { name: 'Mon groupe', href: '/account/group', icon: UsersIcon },
-    { name: 'Mes billets', href: '/account/tickets', icon: CreditCardIcon },
+    { name: 'Mes billets', href: '/account', icon: CreditCardIcon },
     ...(hasDashboardAccess ? [
       { name: isVolunteer && !isAdmin ? 'Espace bénévole' : 'Administration', href: '/dashboard', icon: SettingsIcon },
     ] : canAccessAmbassadorDashboard ? [

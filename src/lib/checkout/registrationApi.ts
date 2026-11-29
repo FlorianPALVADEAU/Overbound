@@ -20,4 +20,4 @@ export const createRegistrations = async (request: CreateRegistrationRequest): P
 
 /** Where the visitor lands once registered: the celebration page, or their tickets as a fallback. */
 export const registrationSuccessPath = (eventSlug: string, registrationId: string | null) =>
-  registrationId ? `/events/${eventSlug}/success?registration_id=${registrationId}` : '/account/tickets'
+  registrationId ? `/events/${eventSlug}/success?registration_id=${registrationId}` : '/account'

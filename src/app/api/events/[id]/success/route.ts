@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
 import { countOrderTshirtWinners } from '@/lib/tshirtOfferServer'
+import { parseParticipantFromSignature } from '@/lib/account/participant'
 
 export const runtime = 'nodejs'
 
@@ -179,6 +180,21 @@ export async function GET(
       .eq('user_id', user.id)
       .order('created_at', { ascending: true })
 
+    // First name of each participant, from the signed waiver: it personalises each shareable card.
+    const orderIds = (orderRegistrations ?? []).map((item) => item.id)
+    const firstNameById = new Map<string, string>()
+    if (orderIds.length > 0) {
+      const { data: signatureRows } = await admin
+        .from('registration_signatures')
+        .select('registration_id, signature_data')
+        .in('registration_id', orderIds)
+        .order('signed_at', { ascending: true })
+      for (const row of (signatureRows ?? []) as Array<{ registration_id: string; signature_data: string | null }>) {
+        const firstName = parseParticipantFromSignature(row.signature_data)?.first_name
+        if (firstName) firstNameById.set(row.registration_id, firstName)
+      }
+    }
+
     // Free T-shirts won by this order. Best effort: the confirmation never fails over a bonus line.
     const tshirtWinners = await countOrderTshirtWinners(
       admin,
@@ -188,7 +204,7 @@ export async function GET(
 
     return NextResponse.json({
       tshirtWinners,
-      registrations: orderRegistrations ?? [],
+      registrations: (orderRegistrations ?? []).map((item) => ({ ...item, first_name: firstNameById.get(item.id) ?? null })),
       registration: {
         ...registration,
         ticket: registration.ticket

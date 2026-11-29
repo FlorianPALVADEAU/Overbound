@@ -35,11 +35,15 @@ const mockUser = (id: string | null) =>
 const mockAdmin = (
   result: { data: unknown; error: { message: string } | null },
   siblings: unknown[] = [],
+  signatures: unknown[] = [],
 ) => {
   const selects: string[] = []
   supabaseAdminMock.mockReturnValue({
-    from: () => ({
+    from: (table: string) => ({
       select: (columns: string) => {
+        if (table === 'registration_signatures') {
+          return { in: () => ({ order: async () => ({ data: signatures }) }) }
+        }
         selects.push(columns)
         return {
           eq: () => ({
@@ -86,6 +90,19 @@ describe('GET /api/events/[id]/success', () => {
 
     expect(body.registrations).toHaveLength(8)
     expect(body.registration.id).toBe(REGISTRATION_ID)
+  })
+
+  it('gives each participant their first name from the signed waiver, null when unknown', async () => {
+    mockUser('user-1')
+    const siblings = [{ id: 'r0', email: 'a@example.com' }, { id: 'r1', email: 'b@example.com' }]
+    const signatures = [
+      { registration_id: 'r0', signature_data: JSON.stringify({ participant: { firstName: 'Camille', lastName: 'Dupont' } }) },
+    ]
+    mockAdmin({ data: REGISTRATION_ROW, error: null }, siblings, signatures)
+
+    const body = await (await call()).json()
+
+    expect(body.registrations.map((item: { first_name: string | null }) => item.first_name)).toEqual(['Camille', null])
   })
 
   it('answers 404 when the read fails', async () => {

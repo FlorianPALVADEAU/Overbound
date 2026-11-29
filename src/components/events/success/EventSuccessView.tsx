@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Calendar, Clock, Download, Mail, MapPin, QrCode, Shirt, Trophy, Users } from 'lucide-react'
+import { Calendar, ChevronDown, Clock, Mail, MapPin, Shirt, Trophy, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,6 +13,8 @@ export interface SuccessOrderRegistration {
   email: string | null
   race_format: string | null
   start_time: string | null
+  /** From the signed waiver; null when unknown. */
+  first_name?: string | null
   ticket: { id: string; name: string } | null
 }
 
@@ -76,30 +78,23 @@ export function EventSuccessView({
   return (
     <main className="min-h-screen overflow-x-clip bg-background">
       <div className="container relative mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <div className="mb-10 text-center">
-          <h1 className="mb-4 text-balance break-words text-3xl font-display font-bold uppercase text-foreground sm:text-4xl lg:text-6xl">
+        <div className="mb-6 text-center">
+          <h1 className="mb-2 text-balance break-words text-3xl font-display font-bold uppercase text-foreground sm:text-4xl lg:text-5xl">
             C'EST DANS LA POCHE ! 🎉
           </h1>
-          <p className="text-lg font-medium text-muted-foreground sm:text-xl lg:text-2xl">
-            {isGroup ? `Vos ${teamSize} places sont confirmées !` : 'Tu es officiellement inscrit·e !'} <br />
+          <p className="text-base font-medium text-muted-foreground sm:text-lg">
+            {isGroup ? `Vos ${teamSize} places sont confirmées.` : 'Tu es officiellement inscrit·e.'}{' '}
             <span className="text-primary">Prépare-toi à te dépasser.</span>
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Badge className="bg-green-500 px-4 py-1.5 text-sm font-semibold">Paiement validé</Badge>
-            <Badge variant="outline" className="px-4 py-1.5 text-sm font-semibold">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Badge className="bg-green-500 text-xs font-semibold">Paiement validé</Badge>
+            <Badge variant="outline" className="text-xs font-semibold">
               {isGroup ? `${teamSize} places confirmées` : 'Place confirmée'}
             </Badge>
           </div>
         </div>
 
-        {tshirtWinners > 0 ? (
-          <p className="mb-10 flex items-center justify-center gap-2 text-center text-sm font-semibold">
-            <Shirt aria-hidden className="size-4 shrink-0 text-primary" />
-            {tshirtWinners > 1 ? `${tshirtWinners} T-shirts offerts` : 'T-shirt offert'} : à retirer avec ton dossard.
-          </p>
-        ) : null}
-
-        <div className="mb-12">
+        <div className="mb-10">
           <PurchaseCelebration
             registrationId={registration.id}
             eventSlug={eventSlug}
@@ -107,8 +102,18 @@ export function EventSuccessView({
             hasFirstName={hasFirstName}
             preview={preview}
             previewTeamSize={preview ? teamSize : undefined}
+            participants={isGroup ? registrations : undefined}
+            ticketsHref={isGroup ? '/account' : `/account?ticket=${registration.id}`}
+            ticketsLabel={isGroup ? `Voir mes ${teamSize} billets` : 'Voir mon billet'}
           />
         </div>
+
+        {tshirtWinners > 0 ? (
+          <p className="mb-6 flex items-center justify-center gap-2 text-center text-sm font-semibold">
+            <Shirt aria-hidden className="size-4 shrink-0 text-primary" />
+            {tshirtWinners > 1 ? `${tshirtWinners} T-shirts offerts` : 'T-shirt offert'} : à retirer avec ton dossard.
+          </p>
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <Card className="min-w-0">
@@ -155,18 +160,24 @@ export function EventSuccessView({
               </div>
 
               {isGroup ? (
-                <div className="border-t pt-4">
-                  <h4 className="mb-3 flex items-center gap-2 font-medium">
+                <details className="group border-t pt-4">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
                     <Users className="h-4 w-4 shrink-0" />
-                    Participants
-                  </h4>
-                  <ul className="divide-y">
+                    Participants ({teamSize})
+                    <ChevronDown aria-hidden className="ml-auto size-4 transition-transform duration-200 group-open:rotate-180" />
+                  </summary>
+                  <ul className="mt-2 divide-y">
                     {registrations.map((item, index) => {
                       const itemStart = formatClockTimeParis(item.start_time)
                       return (
                         <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
-                          <span className="min-w-0 break-all text-sm">
-                            {index + 1}. {item.email ?? 'Participant'}
+                          <span className="min-w-0 text-sm">
+                            <span className="block break-all">
+                              {index + 1}. {item.email ?? 'Participant'}
+                            </span>
+                            {item.ticket?.name ? (
+                              <span className="block text-xs text-muted-foreground">{item.ticket.name}</span>
+                            ) : null}
                           </span>
                           <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                             {item.race_format ? (
@@ -180,7 +191,7 @@ export function EventSuccessView({
                       )
                     })}
                   </ul>
-                </div>
+                </details>
               ) : (
                 <div className="border-t pt-4">
                   <h4 className="mb-3 font-medium">Votre format</h4>
@@ -215,54 +226,35 @@ export function EventSuccessView({
             </CardContent>
           </Card>
 
-          <div className="min-w-0 space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Mail className="h-5 w-5 shrink-0" />
-                  {isGroup ? 'Confirmations envoyées' : 'Confirmation envoyée'}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm text-muted-foreground">
-                <p>
-                  {isGroup
-                    ? 'Chaque participant reçoit son billet et les informations de course à son adresse e-mail.'
-                    : "Un e-mail de confirmation contenant votre billet et les informations de course a été envoyé à l'adresse associée."}
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5 shrink-0" />
+                Et maintenant
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>
+                {isGroup
+                  ? 'Chaque participant reçoit son billet et les infos de course par e-mail.'
+                  : 'Ton billet et les infos de course arrivent par e-mail.'}{' '}
+                Tu le retrouves aussi à tout moment dans ton compte.
+              </p>
+              {!isGroup && startTimeLabel ? (
+                <p>Départ prévu à {startTimeLabel}. Présente-toi au minimum 1h avant.</p>
+              ) : (
+                <p>Arrive en avance le jour J.</p>
+              )}
+              {assignmentBreached ? (
+                <p className="text-amber-700">
+                  Ce créneau a été attribué en dehors de ta préférence pour garantir une place.
                 </p>
-                <p>Vous pouvez retrouver {isGroup ? 'ces billets' : 'ce billet'} à tout moment dans votre espace compte.</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Download className="h-5 w-5 shrink-0" />
-                  Étapes suivantes
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm text-muted-foreground">
-                <p>Pensez à télécharger {isGroup ? 'vos billets' : 'votre billet'} et arriver en avance le jour J.</p>
-                {!isGroup && startTimeLabel ? (
-                  <p>Votre départ est prévu à {startTimeLabel}. Présentez-vous au minimum 1h avant.</p>
-                ) : null}
-                {assignmentBreached ? (
-                  <p className="text-amber-700">
-                    Ce créneau a été attribué en dehors de votre préférence pour garantir une place.
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild size="sm" className="min-h-11">
-                    <Link href={isGroup ? '/account/tickets' : `/account/tickets?ticket=${registration.id}`}>
-                      <QrCode className="mr-2 h-4 w-4" /> {isGroup ? 'Voir mes billets' : 'Voir mon billet'}
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="sm" className="min-h-11">
-                    <Link href={`/events/${eventSlug}`}>Retour à l'événement</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              ) : null}
+              <Button asChild variant="outline" size="sm" className="min-h-11">
+                <Link href={`/events/${eventSlug}`}>Retour à l'événement</Link>
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </main>

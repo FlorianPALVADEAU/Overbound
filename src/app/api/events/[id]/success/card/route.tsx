@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { ImageResponse } from 'next/og'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
 import { formatClockTimeParis } from '@/lib/dateTime'
+import { parseParticipantFromSignature } from '@/lib/account/participant'
 import { summarizeOrderRegistrations, type OrderSummary } from '@/lib/share/orderSummary'
 
 export const runtime = 'nodejs'
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const registrationId = url.searchParams.get('registration_id') ?? ''
   const showName = url.searchParams.get('name') !== '0'
+  // One card for this participant alone (group order): their own first name, format and departure.
+  const solo = url.searchParams.get('solo') === '1'
   // Dev-only sample card so the celebration can be replayed without a purchase.
   const isPreview = url.searchParams.get('preview') === '1' && process.env.NODE_ENV !== 'production'
 
@@ -24,12 +27,15 @@ export async function GET(request: Request) {
   let holderFirstName: string | null
 
   if (isPreview) {
-    event = { title: 'Ultra Arena 2026', date: '2026-09-12T08:00:00+02:00', location: 'Île de loisirs de Saint-Quentin-en-Yvelines' }
+    event = { title: 'Ultra Arena', date: '2027-04-24T08:00:00+02:00', location: 'Île de loisirs de Saint-Quentin-en-Yvelines' }
     const previewTeam = Math.min(Math.max(Number(url.searchParams.get('team')) || 1, 1), 50)
+    const previewIndex = Number(/\d+$/.exec(registrationId)?.[0] ?? 0)
     team = summarizeOrderRegistrations(
-      Array.from({ length: previewTeam }, () => ({ race_format: 'open', start_time: '2026-09-12T13:20:00+02:00' })),
+      solo
+        ? [{ race_format: previewIndex % 3 === 2 ? 'ranked' : 'open', start_time: '2027-04-24T13:20:00+02:00' }]
+        : Array.from({ length: previewTeam }, () => ({ race_format: 'open', start_time: '2027-04-24T13:20:00+02:00' })),
     )
-    holderFirstName = 'Alex'
+    holderFirstName = ['Alex', 'Camille', 'Sam', 'Léa'][previewIndex % 4]
   } else {
     if (!UUID.test(registrationId)) return new Response('Bad request', { status: 400 })
 
@@ -42,18 +48,20 @@ export async function GET(request: Request) {
     const admin = supabaseAdmin()
     const { data: found } = await admin
       .from('registrations')
-      .select('user_id, event_id, order_id')
+      .select('user_id, event_id, order_id, email, race_format, start_time')
       .eq('id', registrationId)
       .maybeSingle()
     if (!found) return new Response('Not found', { status: 404 })
     if (found.user_id !== user.id) return new Response('Forbidden', { status: 403 })
 
-    // One card per order: summarize every registration bought together.
-    const { data: orderRows } = await admin
-      .from('registrations')
-      .select('race_format, start_time')
-      .eq('order_id', found.order_id)
-      .eq('user_id', user.id)
+    // Default: one card per order, summarising every registration bought together.
+    const { data: orderRows } = solo
+      ? { data: [found] }
+      : await admin
+          .from('registrations')
+          .select('race_format, start_time')
+          .eq('order_id', found.order_id)
+          .eq('user_id', user.id)
     team = summarizeOrderRegistrations(orderRows ?? [])
 
     const [{ data: foundEvent }, { data: profile }] = await Promise.all([
@@ -62,6 +70,20 @@ export async function GET(request: Request) {
     ])
     event = foundEvent
     holderFirstName = profile?.first_name ?? null
+    if (solo) {
+      const { data: signatures } = await admin
+        .from('registration_signatures')
+        .select('signature_data')
+        .eq('registration_id', registrationId)
+        .order('signed_at', { ascending: true })
+      const signedFirstName = (signatures ?? [])
+        .map((row) => parseParticipantFromSignature(row.signature_data)?.first_name)
+        .filter(Boolean)
+        .pop()
+      const isBuyerBib = !found.email || found.email.trim().toLowerCase() === (user.email ?? '').trim().toLowerCase()
+      // Never print the buyer's name on a friend's card.
+      holderFirstName = signedFirstName ?? (isBuyerBib ? holderFirstName : null)
+    }
   }
   if (!event) return new Response('Not found', { status: 404 })
 

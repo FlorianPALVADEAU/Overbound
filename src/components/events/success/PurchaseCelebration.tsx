@@ -1,8 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Download, Link2, Share2 } from 'lucide-react'
+import Link from 'next/link'
+import { Check, ChevronLeft, ChevronRight, Download, Link2, QrCode, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useSnapIndex } from '@/hooks/account/useSnapIndex'
+import { cn } from '@/lib/utils'
 import {
   buildShareText,
   buildShareUrl,
@@ -18,6 +21,14 @@ interface PurchaseCelebrationProps {
   /** Dev-only: render the sample card from the preview page. */
   preview?: boolean
   previewTeamSize?: number
+  /**
+   * Group order: one card per registration, so the buyer can hand each card to its participant.
+   * Omitted for a single registration (one card).
+   */
+  /** Main follow-up action, shown next to the share button. */
+  ticketsHref?: string
+  ticketsLabel?: string
+  participants?: Array<{ id: string; email: string | null; first_name?: string | null; race_format: string | null }>
 }
 
 const NETWORK_LABELS: Record<SocialNetwork, string> = {
@@ -70,6 +81,9 @@ export function PurchaseCelebration({
   hasFirstName,
   preview = false,
   previewTeamSize,
+  participants,
+  ticketsHref,
+  ticketsLabel,
 }: PurchaseCelebrationProps) {
   const [phase, setPhase] = useState<Phase>('stage')
   const [logoOn, setLogoOn] = useState(false)
@@ -81,6 +95,33 @@ export function PurchaseCelebration({
   const skipRef = useRef<(() => void) | null>(null)
 
   const revealed = phase !== 'stage'
+  const slides = participants && participants.length > 1 ? participants : null
+  const { ref: rowRef, index: rawIndex, onScroll, scrollTo: scrollToChild, dragHandlers } = useSnapIndex()
+  // The row starts and ends with an empty spacer (so the first and last cards can centre): children are offset by one.
+  const slideIndex = Math.max(rawIndex - 1, 0)
+  const scrollTo = (target: number) => scrollToChild(target + 1)
+  // Coverflow: cards leaving the centre shrink, turn away and fade. Written straight to the DOM
+  // (no state) so scrolling stays smooth; the centred card is left untouched, hence sharp.
+  const applyCoverflow = useCallback(() => {
+    const row = rowRef.current
+    if (!row) return
+    const reduced = prefersReducedMotion()
+    const center = row.scrollLeft + row.clientWidth / 2
+    Array.from(row.children).forEach((child) => {
+      const element = child as HTMLElement
+      const distance = (element.offsetLeft + element.offsetWidth / 2 - center) / element.offsetWidth
+      const abs = Math.min(Math.abs(distance), 2)
+      if (abs < 0.02) {
+        element.style.transform = ''
+        element.style.opacity = ''
+        return
+      }
+      const turn = reduced ? 0 : -Math.sign(distance) * Math.min(abs, 1.2) * 20
+      element.style.transform = `perspective(900px) rotateY(${turn}deg) scale(${1 - abs * 0.12})`
+      element.style.opacity = String(Math.max(1 - abs * 0.4, 0.25))
+    })
+  }, [rowRef])
+  const activeId = slides ? (slides[slideIndex]?.id ?? slides[0].id) : registrationId
 
   useEffect(() => {
     if (prefersReducedMotion()) {
@@ -144,6 +185,13 @@ export function PurchaseCelebration({
     }
   }, [])
 
+  useEffect(() => {
+    if (!slides) return
+    applyCoverflow()
+    window.addEventListener('resize', applyCoverflow)
+    return () => window.removeEventListener('resize', applyCoverflow)
+  }, [slides, applyCoverflow])
+
   // The stage covers the viewport: freeze page scroll underneath it.
   useEffect(() => {
     if (phase !== 'stage') return
@@ -154,13 +202,18 @@ export function PurchaseCelebration({
     }
   }, [phase])
 
-  const cardUrl = useMemo(() => {
-    const params = new URLSearchParams({ registration_id: registrationId })
-    if (!showName) params.set('name', '0')
-    if (preview) params.set('preview', '1')
-    if (preview && previewTeamSize) params.set('team', String(previewTeamSize))
-    return `/api/events/${encodeURIComponent(eventSlug)}/success/card?${params.toString()}`
-  }, [registrationId, eventSlug, showName, preview, previewTeamSize])
+  const buildCardUrl = useCallback(
+    (id: string) => {
+      const params = new URLSearchParams({ registration_id: id })
+      if (!showName) params.set('name', '0')
+      if (slides) params.set('solo', '1')
+      if (preview) params.set('preview', '1')
+      if (preview && previewTeamSize) params.set('team', String(previewTeamSize))
+      return `/api/events/${encodeURIComponent(eventSlug)}/success/card?${params.toString()}`
+    },
+    [eventSlug, showName, slides, preview, previewTeamSize],
+  )
+  const cardUrl = useMemo(() => buildCardUrl(activeId), [buildCardUrl, activeId])
 
   const shareText = buildShareText(eventTitle)
   // Origin is only known in the browser: resolve it after mount to keep SSR and hydration identical.
@@ -173,8 +226,8 @@ export function PurchaseCelebration({
     const response = await fetch(cardUrl)
     if (!response.ok) throw new Error('Carte indisponible')
     const blob = await response.blob()
-    return new File([blob], 'overbound-inscription.png', { type: 'image/png' })
-  }, [cardUrl])
+    return new File([blob], slides ? `overbound-inscription-${slideIndex + 1}.png` : 'overbound-inscription.png', { type: 'image/png' })
+  }, [cardUrl, slides, slideIndex])
 
   const download = useCallback(async () => {
     const file = await fetchCardFile()
@@ -214,15 +267,15 @@ export function PurchaseCelebration({
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-sm flex-col items-center gap-6 overflow-x-clip">
-      <div ref={cardRef} className="relative isolate w-72 sm:w-80">
-        {/* Spotlight on the card */}
+    <section className="mx-auto flex w-full max-w-md flex-col items-center gap-6">
+      <div ref={cardRef} className={cn('relative isolate', slides ? 'w-full' : 'w-72 sm:w-80')}>
+        {/* Ambient glow: wider than any card, fades to nothing well inside its box, so no edge shows. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-x-8 -inset-y-12 -z-10"
+          className="pointer-events-none absolute -inset-x-1/3 -inset-y-16 -z-10"
           style={{
             background:
-              'radial-gradient(closest-side, rgba(38,170,38,.40), rgba(38,170,38,.14) 60%, transparent 100%)',
+              'radial-gradient(closest-side, rgba(38,170,38,.26) 0%, rgba(38,170,38,.17) 25%, rgba(38,170,38,.08) 50%, rgba(38,170,38,.025) 75%, rgba(38,170,38,0) 100%)',
             opacity: revealed ? 1 : 0,
             transition: 'opacity 1400ms ease-out',
           }}
@@ -240,18 +293,113 @@ export function PurchaseCelebration({
             opacity: revealed ? 1 : 0,
             transition: 'transform 1000ms cubic-bezier(.2,.9,.25,1), opacity 600ms ease-out',
           }}
-          className="aspect-[9/16] overflow-hidden rounded-2xl border border-white/10 bg-surface-deep shadow-2xl shadow-primary/30"
+          className={cn(!slides && 'aspect-[9/16] overflow-hidden rounded-2xl border border-white/10 bg-surface-deep shadow-none')}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={cardUrl}
-            alt={`Carte d'inscription ${eventTitle}`}
-            width={1080}
-            height={1920}
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
+          {slides ? (
+            <div
+              ref={rowRef}
+              onScroll={() => {
+                onScroll()
+                applyCoverflow()
+              }}
+              {...dragHandlers}
+              style={{
+                maskImage: 'linear-gradient(to right, transparent, black 22%, black 78%, transparent)',
+                WebkitMaskImage: 'linear-gradient(to right, transparent, black 22%, black 78%, transparent)',
+              }}
+              className="relative left-1/2 flex w-[min(100vw,52rem)] -translate-x-1/2 snap-x snap-mandatory gap-2 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <div aria-hidden className="w-[calc(50%-9rem)] shrink-0 sm:w-[calc(50%-10rem)]" />
+              {slides.map((slide, index) => (
+                <div key={slide.id} className="w-72 shrink-0 snap-center select-none will-change-transform sm:w-80">
+                  <div className="aspect-[9/16] overflow-hidden rounded-2xl border border-white/10 bg-surface-deep shadow-none">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={buildCardUrl(slide.id)}
+                      alt={`Carte d'inscription ${eventTitle}, participant ${index + 1}`}
+                      width={1080}
+                      height={1920}
+                      decoding="async"
+                      loading={Math.abs(index - slideIndex) <= 1 ? 'eager' : 'lazy'}
+                      draggable={false}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+              ))}
+              <div aria-hidden className="w-[calc(50%-9rem)] shrink-0 sm:w-[calc(50%-10rem)]" />
+            </div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={cardUrl}
+              alt={`Carte d'inscription ${eventTitle}`}
+              width={1080}
+              height={1920}
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          )}
         </div>
+
+        {slides ? (
+          <>
+            {slideIndex > 0 ? (
+              <button
+                type="button"
+                aria-label="Carte précédente"
+                onClick={() => scrollTo(slideIndex - 1)}
+                className="absolute left-1 top-[42%] z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-background/70 text-foreground shadow-lg backdrop-blur"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+            ) : null}
+            {slideIndex < slides.length - 1 ? (
+              <button
+                type="button"
+                aria-label="Carte suivante"
+                onClick={() => scrollTo(slideIndex + 1)}
+                className="absolute right-1 top-[42%] z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-background/70 text-foreground shadow-lg backdrop-blur"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            ) : null}
+          </>
+        ) : null}
+
+        {slides ? (
+          <div className="mt-2 text-center">
+            <p className="break-all text-sm font-semibold">
+              <span className="tabular-nums text-muted-foreground">
+                {slideIndex + 1} / {slides.length}
+              </span>
+              {' · '}
+              {slides[slideIndex]?.first_name ?? slides[slideIndex]?.email ?? 'Participant'}
+            </p>
+            <p className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+              <ChevronLeft aria-hidden className="size-3.5" />
+              Glisse pour voir les autres cartes
+              <ChevronRight aria-hidden className="size-3.5" />
+            </p>
+            {slides.length <= 12 ? (
+              <div className="mt-1 flex justify-center gap-1.5" role="tablist" aria-label="Choisir une carte">
+                {slides.map((slide, dotIndex) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={dotIndex === slideIndex}
+                    aria-label={`Carte ${dotIndex + 1}`}
+                    onClick={() => scrollTo(dotIndex)}
+                    className="flex size-6 items-center justify-center"
+                  >
+                    <span className={cn('h-1.5 rounded-full transition-all', dotIndex === slideIndex ? 'w-5 bg-primary' : 'w-1.5 bg-muted-foreground/40')} />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {hasFirstName ? (
@@ -262,35 +410,48 @@ export function PurchaseCelebration({
             onChange={(event) => setShowName(event.target.checked)}
             className="h-4 w-4 accent-[var(--primary)]"
           />
-          Afficher mon prénom sur la carte
+          {slides ? 'Afficher les prénoms sur les cartes' : 'Afficher mon prénom sur la carte'}
         </label>
       ) : null}
 
-      <div className="flex w-full flex-col gap-3">
-        <Button size="lg" className="min-h-11 w-full" onClick={shareStory} disabled={busy}>
-          <Share2 className="mr-2 h-4 w-4" /> Partager en story
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          className="min-h-11 w-full"
-          onClick={() => void download().catch(() => setError('Téléchargement impossible.'))}
-        >
-          <Download className="mr-2 h-4 w-4" /> Télécharger la carte
-        </Button>
-        <div className="grid grid-cols-2 gap-2">
-          {(Object.keys(links) as SocialNetwork[]).map((network) => (
-            <Button key={network} asChild variant="secondary" className="min-h-11">
-              <a href={links[network]} target="_blank" rel="noopener noreferrer">
-                {NETWORK_LABELS[network]}
-              </a>
+      <div className="flex w-full flex-col gap-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button size="lg" className="min-h-11 w-full" onClick={shareStory} disabled={busy}>
+            <Share2 className="mr-2 h-4 w-4" /> {slides ? 'Partager cette carte' : 'Partager en story'}
+          </Button>
+          {ticketsHref && ticketsLabel ? (
+            <Button asChild size="lg" variant="outline" className="min-h-11 w-full">
+              <Link href={ticketsHref}>
+                <QrCode className="mr-2 h-4 w-4" /> {ticketsLabel}
+              </Link>
             </Button>
-          ))}
+          ) : null}
         </div>
-        <Button variant="ghost" className="min-h-11" onClick={copyLink}>
-          {copied ? <Check className="mr-2 h-4 w-4" /> : <Link2 className="mr-2 h-4 w-4" />}
-          {copied ? 'Lien copié' : 'Copier le lien'}
-        </Button>
+
+        <div className="space-y-3">
+          <p className="text-center text-xs text-muted-foreground">Ou partager autrement</p>
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => void download().catch(() => setError('Téléchargement impossible.'))}
+            >
+              <Download className="mr-1.5 h-4 w-4" /> Télécharger
+            </Button>
+            {(Object.keys(links) as SocialNetwork[]).map((network) => (
+              <Button key={network} asChild size="sm" variant="outline" className="min-h-11">
+                <a href={links[network]} target="_blank" rel="noopener noreferrer">
+                  {NETWORK_LABELS[network]}
+                </a>
+              </Button>
+            ))}
+            <Button size="sm" variant="outline" className="min-h-11" onClick={copyLink}>
+              {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Link2 className="mr-1.5 h-4 w-4" />}
+              {copied ? 'Copié' : 'Copier le lien'}
+            </Button>
+          </div>
+        </div>
         {error ? <p role="alert" className="text-center text-sm text-destructive">{error}</p> : null}
       </div>
 

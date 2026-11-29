@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { containerClass } from '@/components/ds'
 
 const NAV_ITEMS = [
-  { href: '/account', label: 'Billets', icon: TicketIcon, isActive: (path: string) => path === '/account' || path.startsWith('/account/tickets') },
+  { href: '/account', label: 'Billets', icon: TicketIcon, isActive: (path: string) => path === '/account' },
   { href: '/account/group', label: 'Groupe', icon: UsersIcon, isActive: (path: string) => path.startsWith('/account/group') },
   { href: '/account/stats', label: 'Stats', icon: BarChart3Icon, isActive: (path: string) => path.startsWith('/account/stats') },
   { href: '/account/profile', label: 'Compte', icon: UserIcon, isActive: (path: string) => path.startsWith('/account/profile') },
