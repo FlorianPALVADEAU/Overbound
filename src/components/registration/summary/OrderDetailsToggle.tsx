@@ -26,7 +26,7 @@ export default function OrderDetailsToggle({ children, lineCount }: OrderDetails
         {open ? 'Masquer le détail' : `Voir le détail (${lineCount} ligne${lineCount > 1 ? 's' : ''})`}
         <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-200 ease-standard', open && 'rotate-180')} />
       </button>
-      <div id={bodyId} hidden={!open} className="mt-2 max-h-80 overflow-y-auto pr-1">
+      <div id={bodyId} hidden={!open} className="mt-2">
         {children}
       </div>
     </div>
