@@ -34,3 +34,4 @@ Template: `docs/templates/fdr-template.md`
 - [FDR-0022 - Participation des mineurs de 16 et 17 ans (format OPEN)](./FDR-0022-minors-16-17-open-format.md) — Proposed
 - [FDR-0023 - Refonte du back-office : pilotage, participants, commandes](./FDR-0023-admin-dashboard-overhaul.md) — Accepted, migration à appliquer à la main
 - [FDR-0024 - Rappel par email demandé depuis le tunnel](./FDR-0024-checkout-reminder-email.md) — Proposed
+- [FDR-0025 - Paiement Klarna (méthode avec redirection) dans le tunnel](./FDR-0025-klarna-redirect-payment.md) — Accepted

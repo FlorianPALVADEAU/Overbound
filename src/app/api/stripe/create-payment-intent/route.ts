@@ -1,3 +1,4 @@
+import { checkoutPaymentMethods } from '@/lib/stripe/paymentMethods'
 import { NextRequest } from 'next/server'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
 import { captureException } from '@/lib/sentry'
@@ -180,7 +181,7 @@ export async function POST(request: NextRequest) {
     const paymentIntent = await stripeClient.paymentIntents.create({
       amount: pricing.totalDue,
       currency,
-      payment_method_types: ['card', 'link'],
+      payment_method_types: checkoutPaymentMethods(),
       metadata: {
         ...metadata,
         registration_flow: 'multi',

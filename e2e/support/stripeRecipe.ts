@@ -31,6 +31,11 @@ export const soloUser = () => {
 export const TEST_CARDS = {
   success: '4242424242424242',
   declined: '4000000000000002',
+  insufficientFunds: '4000000000009995',
+  expired: '4000000000000069',
+  wrongCvc: '4000000000000127',
+  threeDSecure: '4000002500003155',
+  threeDSecureFails: '4000008400001629',
 } as const
 
 export const prepareBrowser = async (page: Page) => {

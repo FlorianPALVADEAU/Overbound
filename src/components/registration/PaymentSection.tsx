@@ -3,6 +3,8 @@
 import { forwardRef, useImperativeHandle } from 'react'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
+import SecurePaymentNote from './summary/SecurePaymentNote'
+import { checkoutPaymentMethods } from '@/lib/stripe/paymentMethods'
 import { STRIPE_APPEARANCE } from '@/lib/stripe/appearance'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
@@ -16,7 +18,7 @@ export interface CardPaymentHandle {
   confirm: (clientSecret: string) => Promise<CardPaymentResult>
 }
 
-const PAYMENT_METHODS = ['card', 'link']
+const PAYMENT_METHODS = checkoutPaymentMethods()
 
 const CardForm = forwardRef<CardPaymentHandle>(function CardForm(_props, ref) {
   const stripe = useStripe()
@@ -72,6 +74,7 @@ const PaymentSection = forwardRef<CardPaymentHandle, PaymentSectionProps>(functi
       }}
     >
       <CardForm ref={ref} />
+      <SecurePaymentNote className="mt-3" />
     </Elements>
   )
 })

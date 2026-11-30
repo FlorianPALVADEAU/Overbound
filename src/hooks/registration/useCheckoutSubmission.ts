@@ -4,9 +4,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { CardPaymentHandle } from '@/components/registration/PaymentSection'
 import type { CheckoutValidation } from '@/lib/checkout/checkoutValidation'
 import { createRegistrations, registrationSuccessPath } from '@/lib/checkout/registrationApi'
+import { clearPendingPayment, readPendingPayment, resolvePaymentReturn, savePendingPayment } from '@/lib/checkout/pendingPayment'
 import { buildRegistrationRequest, isSignedDraft } from '@/lib/checkout/registrationRequest'
 import { useRegistrationStore, type RegistrationDraft } from '@/store/useRegistrationStore'
 import type { PreparedPayment } from './usePaymentIntent'
+
+/** Payments being resumed after a redirect: a remount of the page must not register the same order twice. */
+const resumingPayments = new Set<string>()
 
 export type SubmissionMessage = { type: 'error' | 'success'; text: string } | null
 
@@ -83,6 +87,8 @@ export function useCheckoutSubmission(args: CheckoutSubmissionArgs) {
         if (!card) return setMessage({ type: 'error', text: 'Le formulaire de paiement n’est pas disponible. Recharge la page.' })
 
         saveDraft({ ...signed, paymentIntentId: payment.paymentIntentId, clientSecret: payment.clientSecret, summary: payment.pricing })
+        // A redirect-based method (Klarna) leaves this page: keep what is needed to register the bibs on return.
+        savePendingPayment(buildRegistrationRequest(signed, { paymentIntentId: payment.paymentIntentId }))
         const charge = await card.confirm(payment.clientSecret)
         if (!charge.ok) return setMessage({ type: 'error', text: charge.message })
         paidIntentIdRef.current = charge.paymentIntentId
@@ -99,6 +105,7 @@ export function useCheckoutSubmission(args: CheckoutSubmissionArgs) {
       await queryClient.invalidateQueries({ queryKey: ['account'] })
       args.onOrderPlaced?.()
       clearDraft()
+      clearPendingPayment()
       router.replace(registrationSuccessPath(args.eventSlug, outcome.registrationId))
     } catch (error) {
       setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Impossible de préparer le paiement.' })
@@ -106,6 +113,52 @@ export function useCheckoutSubmission(args: CheckoutSubmissionArgs) {
       setIsSubmitting(false)
     }
   }
+
+  // Back from a payment site (Klarna): the money may be taken, the bibs are registered here.
+  const returnHandledRef = useRef(false)
+  useEffect(() => {
+    if (returnHandledRef.current) return
+    const paymentReturn = resolvePaymentReturn(window.location.search, readPendingPayment())
+    if (paymentReturn.kind === 'none') return
+    if (paymentReturn.kind === 'resume' && !args.isSignedIn) return // wait for the session
+    returnHandledRef.current = true
+
+    if (paymentReturn.kind === 'failed') {
+      clearPendingPayment()
+      setMessage({ type: 'error', text: 'Le paiement a été refusé ou interrompu. Aucun montant n’a été prélevé : choisis un autre moyen de paiement.' })
+      return
+    }
+    if (paymentReturn.kind === 'processing') {
+      setMessage({ type: 'error', text: 'Ton paiement est en cours de confirmation par ta banque. Ne paie pas une seconde fois : tu recevras ton billet par email dès qu’il est validé.' })
+      return
+    }
+    if (paymentReturn.kind === 'lost') {
+      setMessage({ type: 'error', text: `Ton paiement est bien reçu (${paymentReturn.paymentIntentId}), mais nous ne retrouvons pas ton inscription sur cet appareil. Écris à contact@overbound-race.com avec cette référence, nous la finalisons.` })
+      return
+    }
+
+    if (resumingPayments.has(paymentReturn.request.paymentIntentId)) return
+    resumingPayments.add(paymentReturn.request.paymentIntentId)
+    setIsSubmitting(true)
+    void createRegistrations(paymentReturn.request)
+      .then(async (outcome) => {
+        if (!outcome.ok) {
+          resumingPayments.delete(paymentReturn.request.paymentIntentId)
+          returnHandledRef.current = false
+          return setMessage({
+            type: 'error',
+            text: `${outcome.message} Ton paiement est bien reçu : recharge la page pour réessayer, ou contacte contact@overbound-race.com si ton billet n'apparaît pas dans ton espace.`,
+          })
+        }
+        await queryClient.invalidateQueries({ queryKey: ['account'] })
+        args.onOrderPlaced?.()
+        clearDraft()
+        clearPendingPayment()
+        router.replace(registrationSuccessPath(args.eventSlug, outcome.registrationId))
+      })
+      .finally(() => setIsSubmitting(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival, again when the session loads
+  }, [args.isSignedIn])
 
   // A guest who signs in to pay goes on to payment without clicking again.
   useEffect(() => {

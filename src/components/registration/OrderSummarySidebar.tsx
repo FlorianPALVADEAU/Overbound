@@ -5,6 +5,7 @@ import { Separator } from '@/components/ui/separator'
 import type { OrderLine } from '@/lib/checkout/orderLines'
 import PromoCodeInput from './PromoCodeInput'
 import { OrderDetailsToggle, OrderLines, OrderTotal, RefundNotice } from './summary'
+import SecurePaymentNote from './summary/SecurePaymentNote'
 import type { AppliedPromo } from './types'
 
 interface OrderSummarySidebarProps {
@@ -120,6 +121,7 @@ export default function OrderSummarySidebar({
       {payAction ? (
         <div className="mt-4 hidden space-y-2 lg:block">
           {payAction}
+          <SecurePaymentNote />
           <RefundNotice hasFlexible={hasFlexible} className="text-center" />
         </div>
       ) : null}

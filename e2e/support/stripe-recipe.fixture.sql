@@ -5,11 +5,11 @@
 -- Supabase admin API. Its credentials go to the spec through E2E_USER_EMAIL / E2E_USER_PASSWORD.
 
 insert into events (id, slug, title, date, location, capacity, status, sales_start, open_bib_capacity, ranked_bib_capacity, organization_id)
-values ('e2e00000-0000-4000-8000-000000000001', 'e2e-checkout', 'E2E Checkout (test, à supprimer)', '2027-09-12 06:00:00+00', 'Test', 100, 'on_sale',
-        '2026-01-01 00:00:00+00', 50, 50, (select organization_id from events where slug <> 'e2e-checkout' limit 1));
+values ('e2e00000-0000-4000-8000-000000000001', 'e2e-checkout', 'E2E Checkout (test, à supprimer)', '2027-09-12 06:00:00+00', 'Test', 1000, 'on_sale',
+        '2026-01-01 00:00:00+00', 500, 500, (select organization_id from events where slug <> 'e2e-checkout' limit 1));
 
 insert into tickets (id, event_id, name, final_price_cents, currency, max_participants, race_format, organization_id, operations_config)
-select t.id, 'e2e00000-0000-4000-8000-000000000001', t.name, t.price, 'eur', 40, t.format, e.organization_id, t.config::jsonb
+select t.id, 'e2e00000-0000-4000-8000-000000000001', t.name, t.price, 'eur', 500, t.format, e.organization_id, t.config::jsonb
 from events e,
      (values
        ('e2e00000-0000-4000-8000-0000000000a1'::uuid, 'OPEN - E2E', 5000, 'open',
@@ -22,7 +22,7 @@ where e.id = 'e2e00000-0000-4000-8000-000000000001';
 insert into event_waves (event_id, wave_index, start_time, capacity, assigned_count, is_closed, organization_id, ticket_id)
 select e.id, w.idx, w.start_time::timestamptz, w.capacity, 0, false, e.organization_id, 'e2e00000-0000-4000-8000-0000000000a1'
 from events e,
-     (values (1, '2027-09-12 10:00:00+00', 10), (2, '2027-09-12 10:10:00+00', 10), (3, '2027-09-12 10:20:00+00', 1)) as w(idx, start_time, capacity)
+     (values (1, '2027-09-12 10:00:00+00', 300), (2, '2027-09-12 10:10:00+00', 300), (3, '2027-09-12 10:20:00+00', 50)) as w(idx, start_time, capacity)
 where e.id = 'e2e00000-0000-4000-8000-000000000001';
 
 insert into event_bib_counters (event_id, race_format, next_number, max_number) values
