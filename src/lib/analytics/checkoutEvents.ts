@@ -74,3 +74,14 @@ export const trackBeginCheckout = (
     { eventID: eventId },
   )
 }
+
+export type CheckoutStep = 'participants_done' | 'consent_done' | 'reminder_requested'
+
+/** One funnel step between add_to_cart and begin_checkout. Custom event: no Meta standard event fits. */
+export const trackCheckoutStep = (context: CheckoutEventContext, step: CheckoutStep) => {
+  const target = analyticsWindow()
+  if (!target) return
+  const payload = { event_slug: context.eventSlug, event_id: context.eventId, checkout_step: step }
+  target.dataLayer?.push({ event: 'checkout_step', ...payload })
+  target.gtag?.('event', 'checkout_step', { event_category: 'event_register', event_label: context.eventSlug, ...payload })
+}

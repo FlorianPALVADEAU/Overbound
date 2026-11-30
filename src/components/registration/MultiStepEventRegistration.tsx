@@ -6,6 +6,9 @@ import { useMyGroup } from '@/app/api/groups/groupQueries'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useAutoJoinInvite } from '@/hooks/registration/useAutoJoinInvite'
 import { useAddToCartTracking } from '@/hooks/registration/useAddToCartTracking'
+import { flexibleRefundPreviewCents } from '@/lib/checkout/flexibleRefundPreview'
+import { trackCheckoutStep } from '@/lib/analytics/checkoutEvents'
+import { useCheckoutStepTracking } from '@/hooks/registration/useCheckoutStepTracking'
 import { useCheckoutConsents } from '@/hooks/registration/useCheckoutConsents'
 import { useCheckoutDraft } from '@/hooks/registration/useCheckoutDraft'
 import { useCheckoutOrderLines } from '@/hooks/registration/useCheckoutOrderLines'
@@ -251,6 +254,12 @@ export default function MultiStepEventRegistration({
     currency,
   })
 
+  useCheckoutStepTracking({
+    event,
+    participantsDone: totalParticipants > 0 && validation.sections.participants,
+    consentDone: totalParticipants > 0 && validation.sections.confirmation,
+  })
+
   // Apply the SAS chosen on the event page once, to the participant holding that ticket.
   const initialWaveAppliedRef = useRef(false)
   useEffect(() => {
@@ -334,6 +343,17 @@ export default function MultiStepEventRegistration({
               </RegistrationSection>
             ) : null}
 
+            {totalParticipants > 0 ? (
+              <div className="py-6">
+                <CheckoutReminderCapture
+                  eventId={event.id}
+                  ticketId={Object.entries(ticketSelections).find(([, quantity]) => quantity > 0)?.[0] ?? null}
+                  defaultEmail={user?.email ?? null}
+                  onRequested={() => trackCheckoutStep({ eventId: event.id, eventSlug: event.slug, eventTitle: event.title }, 'reminder_requested')}
+                />
+              </div>
+            ) : null}
+
             {totalParticipants > 0 && hasUpsells ? (
               <RegistrationSection index={3} title="Options" optional>
                 <OptionsStep
@@ -377,6 +397,8 @@ export default function MultiStepEventRegistration({
                 <FlexibleTicketOption
                   participants={participants}
                   onChange={(participantId, flexible) => handleParticipantChange(participantId, 'flexible', flexible)}
+                  refundCents={flexibleRefundPreviewCents(lines)}
+                  currency={summary.currency}
                   error={showErrors ? validation.flexibleError : null}
                 />
               </div>
@@ -412,13 +434,6 @@ export default function MultiStepEventRegistration({
             submissionMessage={submission.message}
             payAction={payButton}
           />
-          <div className="mt-4">
-            <CheckoutReminderCapture
-              eventId={event.id}
-              ticketId={Object.entries(ticketSelections).find(([, quantity]) => quantity > 0)?.[0] ?? null}
-              defaultEmail={user?.email ?? null}
-            />
-          </div>
         </aside>
       </div>
 

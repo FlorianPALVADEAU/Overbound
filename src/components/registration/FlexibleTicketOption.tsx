@@ -15,11 +15,17 @@ interface FlexibleTicketOptionProps {
   onChange: (participantId: string, flexible: boolean) => void
   /** Set once the visitor tried to pay without answering. */
   error?: string | null
+  /** Ticket prices of the cart, refunded in full by the option. Null when not known for sure. */
+  refundCents?: number | null
+  currency?: string
 }
 
 const LONG_LIST = 8
 
 const formatFee = () => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(FLEXIBLE_TICKET_FEE_CENTS / 100)
+
+const formatAmount = (cents: number, currency: string) =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100)
 
 type Mode = 'undecided' | 'with' | 'without' | 'some'
 
@@ -92,7 +98,7 @@ function ChoiceCard({ id, selected, title, price, badge, points, onSelect }: Cho
  * both consequences are written next to the choice, and the pay button stays
  * enabled: paying unanswered brings the visitor back here.
  */
-export default function FlexibleTicketOption({ participants, onChange, error }: FlexibleTicketOptionProps) {
+export default function FlexibleTicketOption({ participants, onChange, error, refundCents, currency = 'EUR' }: FlexibleTicketOptionProps) {
   const [showList, setShowList] = useState(false)
   const total = participants.length
   const mode = modeOf(participants)
@@ -128,7 +134,12 @@ export default function FlexibleTicketOption({ participants, onChange, error }: 
           badge="Recommandé"
           price={`+${formatFee()}${total > 1 ? ' / billet' : ''}`}
           points={[
-            { ok: true, text: `Un imprévu ? Annule en quelques clics et récupère le prix de ton billet, jusqu'à ${FLEXIBLE_REFUND_DEADLINE_DAYS} jours avant l'événement.` },
+            {
+              ok: true,
+              text: `Un imprévu ? Annule en quelques clics et récupère ${
+                refundCents ? `${formatAmount(refundCents, currency)}, le prix de ${total > 1 ? 'tes billets' : 'ton billet'}` : 'le prix de ton billet'
+              }, jusqu'à ${FLEXIBLE_REFUND_DEADLINE_DAYS} jours avant l'événement.`,
+            },
             { ok: true, text: 'Aucun justificatif, aucune explication à fournir.' },
             { ok: false, text: 'Les frais de l\u2019option ne sont pas remboursés, et elle est perdue si le billet est transféré.' },
           ]}
