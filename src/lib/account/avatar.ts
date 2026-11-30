@@ -1,7 +1,7 @@
 export const AVATAR_BUCKET = 'avatars'
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 /** Side of the square the browser crops the chosen photo to before uploading. */
-export const AVATAR_SIZE_PX = 512
+export const AVATAR_SIZE_PX = 1024
 
 export type AvatarImageType = 'webp' | 'jpeg' | 'png'
 

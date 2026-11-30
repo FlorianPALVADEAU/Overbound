@@ -1,7 +1,7 @@
 import { AVATAR_SIZE_PX } from './avatar'
 import type { CropRegion } from './cropRegion'
 
-const OUTPUT_QUALITY = 0.88
+const OUTPUT_QUALITY = 0.92
 
 /** Reads the photo with its EXIF rotation applied. The caller closes the bitmap. */
 export const loadAvatarBitmap = (file: Blob): Promise<ImageBitmap> => createImageBitmap(file, { imageOrientation: 'from-image' })
@@ -22,7 +22,8 @@ export const drawCropRegion = (bitmap: ImageBitmap, region: CropRegion, canvas: 
  */
 export async function cropAvatar(bitmap: ImageBitmap, region: CropRegion, size: number = AVATAR_SIZE_PX): Promise<Blob> {
   const canvas = document.createElement('canvas')
-  drawCropRegion(bitmap, region, canvas, size)
+  // Never enlarge: a small source stays at its own resolution instead of being upscaled and softened.
+  drawCropRegion(bitmap, region, canvas, Math.min(size, Math.round(region.side)))
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', OUTPUT_QUALITY))
   if (!blob) throw new Error('Impossible de préparer la photo.')
   return blob

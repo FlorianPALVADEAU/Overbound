@@ -11,8 +11,11 @@ export const REMOTE_IMAGE_PATTERNS = [
 /** Quality for photos shown behind a dark overlay; listed in next.config.ts `images.qualities`. */
 export const BACKGROUND_IMAGE_QUALITY = 50
 
+/** Quality for photos people look at closely (faces, portraits): visible compression is not acceptable there. */
+export const PHOTO_IMAGE_QUALITY = 90
+
 /** Every quality a component may request; next/image refuses the others. */
-export const IMAGE_QUALITIES = [BACKGROUND_IMAGE_QUALITY, 75]
+export const IMAGE_QUALITIES = [BACKGROUND_IMAGE_QUALITY, 75, PHOTO_IMAGE_QUALITY]
 
 /**
  * Vercel's image optimizer returns AVIF sources untouched (no resize), so every

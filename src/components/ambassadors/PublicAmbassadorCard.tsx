@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card'
 import { getInitials } from '@/lib/account/profile'
 import type { PublicAmbassador } from '@/lib/ambassadors/loadPublicAmbassadors'
 import { buildReferralUrl } from '@/lib/attribution/referral'
-import { resolveImageSource } from '@/lib/images/imageSource'
+import { PHOTO_IMAGE_QUALITY, resolveImageSource } from '@/lib/images/imageSource'
 import { cn } from '@/lib/utils'
 
 interface PublicAmbassadorCardProps {
@@ -40,6 +40,7 @@ export function PublicAmbassadorCard({ ambassador, eventSlug }: PublicAmbassador
             src={photo.src}
             alt=""
             fill
+            quality={PHOTO_IMAGE_QUALITY}
             sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
             unoptimized={!photo.optimizable}
             className="object-cover transition-transform duration-300 ease-standard group-hover:scale-105"
