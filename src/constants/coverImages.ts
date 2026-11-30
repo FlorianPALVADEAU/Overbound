@@ -23,6 +23,16 @@ export const COVER = {
       photo('benevoles-47.webp'),
     ],
     projectionBackground: photo('P1102323.webp'),
+    /** Backgrounds of the « Ce que tu gagnes » cards. Placeholders, except bib, timing, tshirt and patch (real product). */
+    perks: {
+      bib: photo('perk-bib.webp'),
+      medal: photo('P1102426.webp'),
+      timing: photo('perk-chrono.webp'),
+      village: photo('P1091298.webp'),
+      tshirt: photo('perk-tshirt.webp'),
+      patch: photo('perk-patch.webp'),
+      photoPack: photo('P1091584.webp'),
+    },
   },
   auth: [
     obstacle('chain-carry1.webp'),
