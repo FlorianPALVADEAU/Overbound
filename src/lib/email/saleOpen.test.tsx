@@ -51,7 +51,7 @@ describe('buildSaleOpenContent', () => {
       AFTER_OPENING,
     )
 
-    expect(content.subject).toBe("La billetterie est ouverte, let's go !")
+    expect(content.subject).toBe("Prends ta place, c'est ouvert !")
     expect(content.tshirtLine).toBe('T-shirt offert aux 60 premiers')
     expect(content.eventDateLabel).toBe('samedi 24 avril 2027')
     expect(content.eventUrl).toBe(

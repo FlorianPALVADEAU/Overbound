@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
+import { SaleOpenPanel } from '@/components/admin/emails/SaleOpenPanel'
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''
 
@@ -374,6 +375,7 @@ export function AdminEmailPlayground() {
   return (
     <div className="space-y-8">
       <AdminPageHeader eyebrow="Communication" title="Emails" description="Notifications, tests d'envoi et aperçu des modèles." />
+      <SaleOpenPanel />
       <Card variant="info">
         <CardHeader>
           <CardTitle>Notifications téléphone (Web Push)</CardTitle>

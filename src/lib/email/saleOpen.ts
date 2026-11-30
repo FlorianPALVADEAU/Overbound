@@ -30,10 +30,13 @@ export interface SaleOpenContent {
   eventUrl: string
 }
 
+/** Subject of the opening mail. */
+export const SALE_OPEN_SUBJECT = "Prends ta place, c'est ouvert !"
+
 const HOUR_MS = 60 * 60 * 1000
 
-/** Announced or on sale, opening instant passed but recent, and the event is still ahead. */
-export function isSaleOpenDue(event: SaleOpenEvent, now: Date): boolean {
+/** Announced or on sale, opening instant passed, and the event is still ahead. */
+export function isSaleOpened(event: SaleOpenEvent, now: Date): boolean {
   const status = String(event.status ?? '').toLowerCase()
   if (status !== 'announced' && status !== 'on_sale') return false
   if (!event.sales_start) return false
@@ -42,8 +45,13 @@ export function isSaleOpenDue(event: SaleOpenEvent, now: Date): boolean {
   const eventDate = new Date(event.date).getTime()
   if (Number.isNaN(salesStart) || Number.isNaN(eventDate)) return false
 
-  const sinceOpening = now.getTime() - salesStart
-  return sinceOpening >= 0 && sinceOpening <= SALE_OPEN_WINDOW_HOURS * HOUR_MS && eventDate > now.getTime()
+  return now.getTime() >= salesStart && eventDate > now.getTime()
+}
+
+/** Opened, and recently: a stale cron entry must not announce an opening that is old news. */
+export function isSaleOpenDue(event: SaleOpenEvent, now: Date): boolean {
+  if (!isSaleOpened(event, now)) return false
+  return now.getTime() - new Date(event.sales_start as string).getTime() <= SALE_OPEN_WINDOW_HOURS * HOUR_MS
 }
 
 export function buildSaleOpenContent(
@@ -61,7 +69,7 @@ export function buildSaleOpenContent(
 
   const eventDateLabel = formatParisDay(event.date, { withYear: true })
   return {
-    subject: "La billetterie est ouverte, let's go !",
+    subject: SALE_OPEN_SUBJECT,
     preview: tshirtLine
       ? `${tshirtLine}. ${eventDateLabel}${event.location ? `, ${event.location}` : ''}.`
       : `${eventDateLabel}${event.location ? `, ${event.location}` : ''}. Prends ta place.`,

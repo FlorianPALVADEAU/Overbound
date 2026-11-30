@@ -142,7 +142,7 @@ describe('GET /api/cron/sale-open', () => {
 
     const body = await (await call('https://x.test/api/cron/sale-open?dry_run=1')).json()
 
-    expect(body).toMatchObject({ ok: true, mode: 'dry_run', total: 1, subject: "La billetterie est ouverte, let's go !" })
+    expect(body).toMatchObject({ ok: true, mode: 'dry_run', total: 1, subject: "Prends ta place, c'est ouvert !" })
     expect(runCampaignMock).not.toHaveBeenCalled()
     expect(deliverMock).not.toHaveBeenCalled()
   })
@@ -156,7 +156,7 @@ describe('GET /api/cron/sale-open', () => {
 
     expect(body).toMatchObject({ ok: true, mode: 'test', sent: 1 })
     expect(deliverMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: 'me@example.com', subject: "[TEST] La billetterie est ouverte, let's go !" }),
+      expect.objectContaining({ to: 'me@example.com', subject: "[TEST] Prends ta place, c'est ouvert !" }),
     )
     expect(resolveAudienceMock).not.toHaveBeenCalled()
     expect(runCampaignMock).not.toHaveBeenCalled()
