@@ -15,6 +15,14 @@
     {
       "path": "/api/cron/safety-data-purge",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/cron/sale-open",
+      "schedule": "5 6 1 12 *"
+    },
+    {
+      "path": "/api/cron/sale-open",
+      "schedule": "15 6 1 12 *"
     }
   ]
 }
