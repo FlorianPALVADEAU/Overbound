@@ -20,7 +20,9 @@ interface AvatarCropDialogProps {
 export function AvatarCropDialog({ file, onCancel, onConfirm }: AvatarCropDialogProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ x: number; y: number } | null>(null)
-  const [bitmap, setBitmap] = useState<ImageBitmap | null>(null)
+  const [loaded, setLoaded] = useState<{ file: File; bitmap: ImageBitmap } | null>(null)
+  // A bitmap is closed when its file goes away: never use one that belongs to another file.
+  const bitmap = loaded && loaded.file === file ? loaded.bitmap : null
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [center, setCenter] = useState({ x: 0, y: 0 })
   const [error, setError] = useState<string | null>(null)
@@ -29,12 +31,12 @@ export function AvatarCropDialog({ file, onCancel, onConfirm }: AvatarCropDialog
   useEffect(() => {
     if (!file) return
     let cancelled = false
-    let loaded: ImageBitmap | null = null
+    let current: ImageBitmap | null = null
     loadAvatarBitmap(file)
       .then((next) => {
         if (cancelled) return next.close()
-        loaded = next
-        setBitmap(next)
+        current = next
+        setLoaded({ file, bitmap: next })
         setCenter({ x: next.width / 2, y: next.height / 2 })
         setZoom(MIN_ZOOM)
         setError(null)
@@ -42,8 +44,8 @@ export function AvatarCropDialog({ file, onCancel, onConfirm }: AvatarCropDialog
       .catch(() => !cancelled && setError('Impossible de lire cette photo.'))
     return () => {
       cancelled = true
-      loaded?.close()
-      setBitmap(null)
+      current?.close()
+      setLoaded(null)
     }
   }, [file])
 
