@@ -212,7 +212,7 @@ export const useRemoveAmbassadorCode = () => {
 export const useSetPublicProfile = (ambassadorId: string) => {
   const invalidate = useInvalidateAmbassadors()
   return useMutation({
-    mutationFn: async (payload: { blocked: boolean } | { remove_photo: true } | { clear_bio: true } | { hide_group: true }) => {
+    mutationFn: async (payload: { blocked: boolean } | { remove_photo: true } | { clear_bio: true } | { show_group: boolean }) => {
       await axiosClient.patch(`/admin/ambassadors/${ambassadorId}/public-profile`, payload)
     },
     onSuccess: invalidate,

@@ -13,7 +13,7 @@ const statusOf = (ambassador: AdminAmbassadorSheetResponse['ambassador']) => {
   return { label: 'Non inscrit sur la page publique', variant: 'outline' as const }
 }
 
-/** What the public /ambassadors page shows for this ambassador, and the two moderation actions. */
+/** What the public /ambassadors page shows for this ambassador, and its moderation actions. */
 export function AmbassadorPublicPanel({ ambassador }: { ambassador: AdminAmbassadorSheetResponse['ambassador'] }) {
   const mutation = useSetPublicProfile(ambassador.id)
   const status = statusOf(ambassador)
@@ -74,10 +74,10 @@ export function AmbassadorPublicPanel({ ambassador }: { ambassador: AdminAmbassa
             type="button"
             variant="outline"
             className="min-h-11 md:min-h-9"
-            disabled={mutation.isPending || !ambassador.public_show_group}
-            onClick={() => mutation.mutate({ hide_group: true })}
+            disabled={mutation.isPending}
+            onClick={() => mutation.mutate({ show_group: !ambassador.public_show_group })}
           >
-            Masquer son groupe
+            {ambassador.public_show_group ? 'Masquer son groupe' : 'Afficher son groupe'}
           </Button>
         </div>
         {mutation.error ? (

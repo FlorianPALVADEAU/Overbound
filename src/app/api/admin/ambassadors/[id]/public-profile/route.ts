@@ -16,12 +16,12 @@ const bodySchema = z
     remove_photo: z.literal(true).optional(),
     /** Erases the written description. */
     clear_bio: z.literal(true).optional(),
-    /** Stops showing the group (name and invite code) on the public page. */
-    hide_group: z.literal(true).optional(),
+    /** Shows or hides the group (name and invite code) on the public page. */
+    show_group: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), { message: 'Aucune action demandée.' })
 
-/** Moderation of the public ambassador page: hide someone, or remove their photo. */
+/** Moderation of the public ambassador page: hide someone, remove their photo or show and hide their group. */
 async function handlePatch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(request)
@@ -45,7 +45,7 @@ async function handlePatch(request: NextRequest, { params }: { params: Promise<{
     }
     const profileChanges = {
       ...(parsed.data.clear_bio ? { public_bio: null } : {}),
-      ...(parsed.data.hide_group ? { public_show_group: false } : {}),
+      ...(parsed.data.show_group !== undefined ? { public_show_group: parsed.data.show_group } : {}),
     }
     if (Object.keys(profileChanges).length > 0) {
       const { error: profileError } = await admin.from('ambassadors').update(profileChanges).eq('id', id)
