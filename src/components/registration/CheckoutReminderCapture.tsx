@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { BellRing, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { REMINDER_CONSENT_TEXT } from '@/lib/checkout/reminder'
@@ -11,16 +11,17 @@ interface CheckoutReminderCaptureProps {
   /** The ticket the visitor was looking at: the email brings them back to it. */
   ticketId: string | null
   defaultEmail?: string | null
+  onRequested?: () => void
 }
 
 type Status = 'idle' | 'sending' | 'done' | 'error'
 
 /**
- * "Not now": the visitor asks, on purpose, for one email to come back later. Closed by default and
- * quiet, so it never competes with the pay button; the consent sentence sits right under the field.
+ * "Not now": the visitor asks, on purpose, for one email to come back later. Always visible in the
+ * form (an email nobody asked for would be marketing without consent), the consent sentence sits
+ * right under the field and nothing is sent unless the visitor presses the button.
  */
-export default function CheckoutReminderCapture({ eventId, ticketId, defaultEmail }: CheckoutReminderCaptureProps) {
-  const [open, setOpen] = useState(false)
+export default function CheckoutReminderCapture({ eventId, ticketId, defaultEmail, onRequested }: CheckoutReminderCaptureProps) {
   const [email, setEmail] = useState(defaultEmail ?? '')
   const [status, setStatus] = useState<Status>('idle')
 
@@ -34,6 +35,7 @@ export default function CheckoutReminderCapture({ eventId, ticketId, defaultEmai
         body: JSON.stringify({ eventId, ticketId, email }),
       })
       setStatus(response.ok ? 'done' : 'error')
+      if (response.ok) onRequested?.()
     } catch {
       setStatus('error')
     }
@@ -43,24 +45,15 @@ export default function CheckoutReminderCapture({ eventId, ticketId, defaultEmai
     return (
       <p role="status" className="flex items-start gap-2 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
         <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-        C&apos;est noté. Tu recevras un seul email dans quelques heures pour reprendre ton inscription.
+        C&apos;est noté. Tu recevras un seul email, au plus tard demain matin, pour reprendre ton inscription.
       </p>
-    )
-  }
-
-  if (!open) {
-    return (
-      <Button type="button" variant="link" className="min-h-11 w-full text-muted-foreground" onClick={() => setOpen(true)}>
-        <BellRing aria-hidden="true" />
-        Pas le temps ? Reçois un rappel par email
-      </Button>
     )
   }
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-card p-4">
       <label htmlFor="checkout-reminder-email" className="text-sm font-semibold">
-        Ton email pour reprendre plus tard
+        Pas le temps de finir ? Reçois un rappel par email
       </label>
       <Input
         id="checkout-reminder-email"

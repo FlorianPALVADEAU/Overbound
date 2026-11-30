@@ -21,3 +21,4 @@ create index if not exists checkout_reminders_due_idx
 
 alter table public.checkout_reminders enable row level security;
 revoke all on public.checkout_reminders from anon, authenticated;
+grant select, insert, update, delete on public.checkout_reminders to service_role;
