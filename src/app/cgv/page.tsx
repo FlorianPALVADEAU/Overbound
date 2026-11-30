@@ -235,13 +235,22 @@ export default function CGVPage() {
                 <strong>Moyens de paiement acceptés :</strong>
               </p>
               <ul>
-                <li>Carte bancaire (Visa, Mastercard, American Express)</li>
+                <li>Carte bancaire (Visa, Mastercard, American Express), y compris via Apple Pay et Google Pay</li>
+                <li>Klarna, selon les modalités (paiement immédiat ou en plusieurs fois) proposées par Klarna au moment du paiement</li>
                 <li>Virement SEPA (selon disponibilité)</li>
               </ul>
               <p>
                 <strong>Sécurisation :</strong> Les paiements sont sécurisés par notre prestataire Stripe Payments
                 Europe Ltd. Les transactions bénéficient du chiffrement SSL/TLS. Overbound ne conserve aucune donnée
                 bancaire complète.
+              </p>
+              <p>
+                <strong>Paiement avec Klarna :</strong> Le paiement avec Klarna est soumis aux conditions générales et à
+                la politique de confidentialité de Klarna, avec lesquelles l'acheteur contracte directement. Overbound
+                est réglé de la totalité du prix dès la commande, quelle que soit l'échéance choisie auprès de Klarna :
+                toute échéance, tout retard ou tout défaut de paiement relève de la relation entre l'acheteur et Klarna
+                et ne modifie pas l'inscription auprès d'Overbound. Les remboursements dus par Overbound en application
+                des présentes CGV sont effectués via Klarna, qui les impute sur les sommes restant dues par l'acheteur.
               </p>
               <p>
                 <strong>Validation de la commande :</strong> La commande est validée après confirmation du paiement.
@@ -256,7 +265,7 @@ export default function CGVPage() {
                 .
               </p>
               <p>
-                <strong>Paiement échelonné :</strong> En cas de paiement en plusieurs fois, le défaut de paiement
+                <strong>Paiement échelonné :</strong> En cas de paiement en plusieurs fois directement avec Overbound (hors Klarna), le défaut de paiement
                 d'une échéance entraîne l'annulation de l'inscription après relance restée sans réponse sous 7 jours.
               </p>
             </section>

@@ -54,7 +54,7 @@ const paragraphs = {
     'Données de sécurité : nom et téléphone d’un contact d’urgence (personne tierce, que le participant s’engage à prévenir) et, uniquement avec le consentement exprès du participant, informations de santé utiles aux secours (allergie, traitement…).',
     'Preuve d’acceptation : signature manuscrite dessinée à l’écran, date et heure, adresse IP, navigateur, version et empreinte numérique (SHA-256) du texte de la décharge signée.',
     'Transfert de dossard : identité du cédant et du bénéficiaire, date du transfert, paiement des frais de transfert.',
-    'Données financières : informations de paiement traitées par Stripe (quatre derniers chiffres de la carte, token de paiement), factures et historiques de transaction.',
+    'Données financières : informations de paiement traitées par Stripe (quatre derniers chiffres de la carte, token de paiement), factures et historiques de transaction. Si tu paies avec Klarna, ton nom, ton adresse email, ton adresse de facturation et le montant de la commande sont transmis à Klarna, qui les traite selon sa propre politique de confidentialité.',
     'Données techniques : logs de connexion, adresse IP, device, navigateur, zones horodatées, cookies.',
     'Données de performance : chronométrage, classements, statistiques de course, notes et feedbacks.',
     'Données communautaires : messages envoyés via la Plateforme, participations aux forums, réponses aux enquêtes de satisfaction.',
@@ -75,7 +75,7 @@ const paragraphs = {
   destinataires: [
     'Personnel habilité d’Overbound (équipes opérationnelles, support, marketing, finance) soumis à une clause de confidentialité.',
     'Organisateurs partenaires et prestataires logistiques (sécurité, chronométrage, bénévoles) pour les besoins de l’événement.',
-    'Sous-traitants techniques : Vercel (hébergement), Supabase (base de données), Stripe (paiement), Resend (emails transactionnels), Sanity (CMS), Google Analytics et Google Tag Manager (mesure d’audience, avec consentement), Meta (mesure publicitaire, avec consentement), Sentry (suivi des erreurs).',
+    'Sous-traitants techniques : Vercel (hébergement), Supabase (base de données), Stripe et Klarna Bank AB, Suède (paiement), Resend (emails transactionnels), Sanity (CMS), Google Analytics et Google Tag Manager (mesure d’audience, avec consentement), Meta (mesure publicitaire, avec consentement), Sentry (suivi des erreurs).',
     'Autorités administratives ou judiciaires lorsqu’une obligation légale l’impose (réquisitions, enquêtes, lutte contre la fraude).',
     "Sponsors et partenaires commerciaux dans le cadre d'opérations marketing, uniquement si l’utilisateur a donné son consentement explicite.",
   ],
