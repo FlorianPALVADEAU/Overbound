@@ -241,12 +241,6 @@ export function SaleOpenEmail({ firstName, content, unsubscribeUrl }: SaleOpenEm
                     et tu viens te mesurer à la boucle.
                   </p>
                   <CtaButton href={content.eventUrl}>Je prends ma place</CtaButton>
-                  {content.priceLabel ? (
-                    <p style={{ ...text.body, margin: '20px 0 0 0', fontSize: '14px', lineHeight: '22px', color: MUTED }}>
-                      <strong style={{ color: INK }}>{content.priceLabel}</strong>
-                      {content.nextPriceLabel ? `. ${content.nextPriceLabel}.` : '.'}
-                    </p>
-                  ) : null}
                 </td>
               </tr>
 

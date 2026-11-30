@@ -35,9 +35,7 @@ async function loadEventJustOpened(now: Date, { includeUpcoming }: { includeUpco
   const query = supabaseAdmin()
     .from('events')
     .select(
-      `id, slug, title, date, location, status, sales_start, tshirt_offer_quota,
-      tickets ( id, name, final_price_cents, currency ),
-      price_tiers:event_price_tiers (*)`,
+      'id, slug, title, date, location, status, sales_start, tshirt_offer_quota',
     )
     .in('status', ['announced', 'on_sale'])
     .not('sales_start', 'is', null)
@@ -50,6 +48,32 @@ async function loadEventJustOpened(now: Date, { includeUpcoming }: { includeUpco
     throw new Error(`[sale open] event read failed: ${error.message}`)
   }
   return (data as SaleOpenEvent | null) ?? null
+}
+
+const NOTIFICATIONS_PAGE_SIZE = 1000
+
+/**
+ * Addresses that asked to be warned for this event. They get the transactional opening mail when the event
+ * flips to on sale (notifyEventOpening), so the marketing mail skips them: nobody receives both.
+ */
+async function loadOpeningNotificationEmails(eventId: string): Promise<Set<string>> {
+  const emails = new Set<string>()
+  for (let from = 0; ; from += NOTIFICATIONS_PAGE_SIZE) {
+    const { data, error } = await supabaseAdmin()
+      .from('event_opening_notifications')
+      .select('email')
+      .eq('event_id', eventId)
+      .order('id')
+      .range(from, from + NOTIFICATIONS_PAGE_SIZE - 1)
+    if (error) {
+      throw new Error(`[sale open] opening notifications read failed: ${error.message}`)
+    }
+    const page = (data ?? []) as Array<{ email: string | null }>
+    for (const row of page) {
+      if (row.email) emails.add(row.email.trim().toLowerCase())
+    }
+    if (page.length < NOTIFICATIONS_PAGE_SIZE) return emails
+  }
 }
 
 /**
@@ -101,10 +125,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ ok: true, mode: 'test', sent: 1 })
     }
 
-    const audience = await resolveAudience({ listSlugs: AUDIENCE_LIST_SLUGS })
+    const fullAudience = await resolveAudience({ listSlugs: AUDIENCE_LIST_SLUGS })
+    const alreadyWarned = await loadOpeningNotificationEmails(event.id)
+    const audience = fullAudience.filter((recipient) => !alreadyWarned.has(recipient.email.trim().toLowerCase()))
+    const skippedForOpeningMail = fullAudience.length - audience.length
 
     if (searchParams.get('dry_run') === '1') {
-      return NextResponse.json({ ok: true, mode: 'dry_run', subject: content.subject, total: audience.length })
+      return NextResponse.json({
+        ok: true,
+        mode: 'dry_run',
+        subject: content.subject,
+        total: audience.length,
+        skippedForOpeningMail,
+      })
     }
 
     const report = await runCampaign({
@@ -126,6 +159,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ok: report.failed === 0 && !report.aborted,
       mode: 'send',
+      skippedForOpeningMail,
       total: report.total,
       sent: report.sent,
       failed: report.failed,

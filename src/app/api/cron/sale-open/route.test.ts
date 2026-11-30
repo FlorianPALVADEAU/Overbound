@@ -28,12 +28,10 @@ const EVENT_ROW = {
   status: 'on_sale',
   sales_start: '2026-12-01T06:00:00Z',
   tshirt_offer_quota: 60,
-  tickets: [{ id: 't1', name: 'OPEN', final_price_cents: 4500, currency: 'EUR' }],
-  price_tiers: [],
 }
 
 /** Events read returns `row`; the registrations count (T-shirt offer) returns `registered`. */
-function mockDatabase(row: typeof EVENT_ROW | null, registered = 0) {
+function mockDatabase(row: typeof EVENT_ROW | null, registered = 0, warnedEmails: string[] = []) {
   const events: Record<string, unknown> = {}
   for (const method of ['select', 'in', 'not', 'lte', 'order', 'limit']) events[method] = () => events
   events.maybeSingle = async () => ({ data: row, error: null })
@@ -42,7 +40,14 @@ function mockDatabase(row: typeof EVENT_ROW | null, registered = 0) {
   for (const method of ['select', 'eq', 'is']) registrations[method] = () => registrations
   registrations.limit = async () => ({ count: registered, error: null })
 
-  supabaseAdminMock.mockReturnValue({ from: (table: string) => (table === 'events' ? events : registrations) })
+  const notifications: Record<string, unknown> = {}
+  for (const method of ['select', 'eq', 'order']) notifications[method] = () => notifications
+  notifications.range = async () => ({ data: warnedEmails.map((email) => ({ email })), error: null })
+
+  supabaseAdminMock.mockReturnValue({
+    from: (table: string) =>
+      table === 'events' ? events : table === 'event_opening_notifications' ? notifications : registrations,
+  })
 }
 
 const call = (url = 'https://x.test/api/cron/sale-open', secret: string | null = 'secret') =>
@@ -94,6 +99,30 @@ describe('GET /api/cron/sale-open', () => {
       expect.objectContaining({ campaignKey: 'sale-open:evt-1', provider: 'ses' }),
     )
     expect(body).toMatchObject({ ok: true, mode: 'send', sent: 2, remaining: 0 })
+  })
+
+  it('skips addresses that get the transactional opening mail, whatever the letter case', async () => {
+    mockDatabase(EVENT_ROW, 0, ['A@Example.com'])
+    resolveAudienceMock.mockResolvedValue([{ email: 'a@example.com' }, { email: 'b@example.com' }])
+    runCampaignMock.mockResolvedValue({
+      total: 1, sent: 1, failed: 0, alreadyDone: 0, suppressed: 0, remaining: 0, ledgerErrors: 0, aborted: null, failures: [],
+    })
+
+    const body = await (await call()).json()
+
+    expect(runCampaignMock).toHaveBeenCalledWith(
+      expect.objectContaining({ recipients: [{ email: 'b@example.com' }] }),
+    )
+    expect(body).toMatchObject({ skippedForOpeningMail: 1 })
+  })
+
+  it('counts the dedupe on dry run', async () => {
+    mockDatabase(EVENT_ROW, 0, ['a@example.com'])
+    resolveAudienceMock.mockResolvedValue([{ email: 'a@example.com' }, { email: 'b@example.com' }])
+
+    const body = await (await call('https://x.test/api/cron/sale-open?dry_run=1')).json()
+
+    expect(body).toMatchObject({ total: 1, skippedForOpeningMail: 1 })
   })
 
   it('reports a partial run as not ok so the second cron entry is known to matter', async () => {

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import SaleOpenEmail from '@/emails/SaleOpenEmail'
 import { renderEmail } from '@/lib/email/render'
-import type { Ticket } from '@/types/Ticket'
-import type { EventPriceTier } from '@/types/EventPriceTier'
 import { buildSaleOpenContent, isSaleOpenDue, saleOpenCampaignKey, type SaleOpenEvent } from './saleOpen'
 
 const EVENT: SaleOpenEvent = {
@@ -15,8 +13,6 @@ const EVENT: SaleOpenEvent = {
   // 07:00 in Paris (CET)
   sales_start: '2026-12-01T06:00:00Z',
   tshirt_offer_quota: 60,
-  tickets: [{ id: 't1', name: 'OPEN', final_price_cents: 4500, currency: 'EUR' }] as unknown as Ticket[],
-  price_tiers: [],
 }
 
 const AFTER_OPENING = new Date('2026-12-01T06:05:00Z')
@@ -47,7 +43,7 @@ describe('isSaleOpenDue', () => {
 })
 
 describe('buildSaleOpenContent', () => {
-  it('builds subject, price, T-shirt line and tracked link from the data', () => {
+  it('builds subject, T-shirt line and tracked link from the data', () => {
     const content = buildSaleOpenContent(
       EVENT,
       { quota: 60, claimed: 0, remaining: 60 },
@@ -56,24 +52,11 @@ describe('buildSaleOpenContent', () => {
     )
 
     expect(content.subject).toBe("La billetterie est ouverte, let's go !")
-    expect(content.priceLabel).toBe('Dès 45 €')
     expect(content.tshirtLine).toBe('T-shirt offert aux 60 premiers')
     expect(content.eventDateLabel).toBe('samedi 24 avril 2027')
-    expect(content.nextPriceLabel).toBeNull()
     expect(content.eventUrl).toBe(
-      'https://overbound-race.com/events/ultra-arena-2027?utm_source=email&utm_medium=marketing&utm_campaign=sale_open_ultra-arena-2027',
+      'https://overbound-race.com/events/ultra-arena-2027/register?utm_source=email&utm_medium=marketing&utm_campaign=sale_open_ultra-arena-2027',
     )
-  })
-
-  it('announces the next price tier only when one exists', () => {
-    const tiers = [
-      { id: 'a', name: 'Lancement', discount_percentage: 0, available_from: '2026-12-01T00:00:00Z', available_until: '2027-01-15T00:00:00Z', display_order: 1 },
-      { id: 'b', name: 'Standard', discount_percentage: 0, available_from: '2027-01-15T00:00:00Z', available_until: null, display_order: 2 },
-    ] as unknown as EventPriceTier[]
-
-    const content = buildSaleOpenContent({ ...EVENT, price_tiers: tiers }, null, 'https://x.test', AFTER_OPENING)
-
-    expect(content.nextPriceLabel).toBe('Prochain palier de prix le 15 janvier')
   })
 
   it('drops the T-shirt line without an offer and once the stock is gone', () => {
@@ -112,10 +95,10 @@ describe('SaleOpenEmail', () => {
     expect(html).not.toContain(String.fromCharCode(0x2013))
   })
 
-  it('leaves the T-shirt band and the price line out without data', async () => {
+  it('leaves the T-shirt band out without an offer', async () => {
     const html = await renderEmail(
       SaleOpenEmail({
-        content: buildSaleOpenContent({ ...EVENT, tickets: [] }, null, 'https://overbound-race.com', AFTER_OPENING),
+        content: buildSaleOpenContent(EVENT, null, 'https://overbound-race.com', AFTER_OPENING),
         unsubscribeUrl: 'https://overbound-race.com/unsubscribe/token',
       }),
     )
