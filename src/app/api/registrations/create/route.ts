@@ -1,3 +1,4 @@
+import { paymentMethodLabel, type PaidIntent } from '@/lib/payments/paymentMethodLabel'
 import { ticketUsesWaveSelection } from '@/lib/tickets/operationsProfile'
 import Stripe from 'stripe'
 import { AMBASSADOR_LINK_SELECT, isAmbassadorPromoRow } from '@/lib/orderPricing'
@@ -116,6 +117,7 @@ export async function POST(request: NextRequest) {
       currency: string
       metadata: Record<string, string>
       payment_method_types: string[]
+      latest_charge?: PaidIntent['latest_charge']
     }
 
     if (isFreeOrder) {
@@ -135,7 +137,7 @@ export async function POST(request: NextRequest) {
         payment_method_types: ['free'],
       }
     } else {
-      const stripeIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+      const stripeIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] })
       if (stripeIntent.status !== 'succeeded') {
         if (stripeIntent.status === 'processing' || stripeIntent.status === 'requires_capture') {
           return NextResponse.json(
@@ -156,6 +158,7 @@ export async function POST(request: NextRequest) {
         currency: stripeIntent.currency,
         metadata: (stripeIntent.metadata || {}) as Record<string, string>,
         payment_method_types: stripeIntent.payment_method_types as string[],
+        latest_charge: stripeIntent.latest_charge as PaidIntent['latest_charge'],
       }
     }
 
@@ -985,7 +988,7 @@ export async function POST(request: NextRequest) {
               : undefined,
           total: toMajor(totalCents),
           currency: (paymentIntent.currency || 'eur').toUpperCase(),
-          paymentMethod: formatPaymentMethod(paymentIntent.payment_method_types?.[0]),
+          paymentMethod: paymentMethodLabel(paymentIntent),
           invoiceUrl: order.invoice_url ?? undefined,
         })
       } catch (emailError) {
@@ -1155,18 +1158,3 @@ export async function POST(request: NextRequest) {
 }
 
 const toMajor = (amountCents: number) => amountCents / 100
-
-const formatPaymentMethod = (method?: string | null) => {
-  switch (method) {
-    case 'card':
-      return 'Carte bancaire'
-    case 'paypal':
-      return 'PayPal'
-    case 'link':
-      return 'Link'
-    case 'free':
-      return 'Code promotionnel'
-    default:
-      return method ? method.toUpperCase() : 'Paiement'
-  }
-}

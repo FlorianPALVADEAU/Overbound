@@ -1,3 +1,4 @@
+import { paymentMethodLabel, type PaidIntent } from '@/lib/payments/paymentMethodLabel'
 import Stripe from 'stripe'
 import { NextRequest, NextResponse } from 'next/server'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
@@ -129,7 +130,7 @@ async function handlePost(request: NextRequest) {
       discount: discountCents > 0 ? toMajor(discountCents) : undefined,
       total: toMajor(totalCents),
       currency,
-      paymentMethod: formatPaymentMethod(paymentIntent.payment_method_types?.[0]),
+      paymentMethod: paymentMethodLabel(paymentIntent as PaidIntent),
       invoiceUrl: order?.invoice_url ?? undefined,
     })
 
@@ -145,16 +146,3 @@ export const POST = withRequestLogging(handlePost, {
 })
 
 const toMajor = (amountCents: number) => amountCents / 100
-
-const formatPaymentMethod = (method?: string | null) => {
-  switch (method) {
-    case 'card':
-      return 'Carte bancaire'
-    case 'paypal':
-      return 'PayPal'
-    case 'link':
-      return 'Link'
-    default:
-      return method ? method.toUpperCase() : 'Paiement'
-  }
-}
