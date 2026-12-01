@@ -1,4 +1,6 @@
 import { formatProfileName } from '@/lib/account/profile'
+import { findGuestTickets, type GuestTicket } from '@/lib/groups/guestTickets'
+
 export interface AdminGroupRow {
   id: string
   name: string
@@ -25,10 +27,17 @@ export interface MemberRegistrationRow {
   user_id: string | null
   event_id: string | null
   cancelled_at: string | null
+  /** Champs nécessaires pour repérer les billets d'invités ; absents = ligne ignorée pour cette liste. */
+  id?: string
+  email?: string | null
+  bib_number?: number | null
+  companion_of?: string | null
 }
 
 export interface HydratedAdminGroup extends AdminGroupRow {
   anchor_initialized_from_profile_name: string | null
+  /** Billets de l'événement d'ancrage achetés par un membre pour un invité sans compte. */
+  guest_tickets: GuestTicket[]
   members: Array<
     AdminGroupMemberRow & {
       first_name: string | null
@@ -63,6 +72,22 @@ export function memberRefundedAt(
   return held.map((registration) => registration.cancelled_at as string).sort().at(-1) ?? null
 }
 
+function guestTicketsOf(
+  group: AdminGroupRow,
+  members: HydratedAdminGroup['members'],
+  registrationsRows: readonly MemberRegistrationRow[],
+  ownerEmails: ReadonlyMap<string, string | null>,
+): GuestTicket[] {
+  if (!group.anchor_event_id) return []
+  const memberIds = new Set(members.map((member) => member.profile_id))
+  const rows = registrationsRows.flatMap((row) =>
+    row.id && row.user_id && row.event_id === group.anchor_event_id && memberIds.has(row.user_id)
+      ? [{ id: row.id, user_id: row.user_id, email: row.email ?? null, bib_number: row.bib_number ?? null, companion_of: row.companion_of ?? null, cancelled_at: row.cancelled_at }]
+      : [],
+  )
+  return findGuestTickets(rows, ownerEmails)
+}
+
 export function hydrateAdminGroups(
   groupsRows: readonly AdminGroupRow[] = [],
   membersRows: readonly AdminGroupMemberRow[] = [],
@@ -92,6 +117,7 @@ export function hydrateAdminGroups(
   const memberProfileIds = [...new Set(membersRows.map((member) => member.profile_id))]
   const groups = groupsRows.map((group) => ({
     ...group,
+    guest_tickets: guestTicketsOf(group, membersByGroup.get(group.id) ?? [], registrationsRows, emailMap),
     anchor_initialized_from_profile_name: group.anchor_initialized_from_profile_id
       ? formatProfileName(profileMap.get(group.anchor_initialized_from_profile_id)) ?? null
       : null,

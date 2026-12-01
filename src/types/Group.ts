@@ -1,3 +1,5 @@
+import type { PublicGuestTicket } from '@/lib/groups/guestTickets'
+
 export type GroupRole = 'captain' | 'member'
 
 export interface GroupMember {
@@ -21,4 +23,6 @@ export interface Group {
   anchor_start_time: string | null
   created_at: string
   members: GroupMember[]
+  /** Billets de l'événement d'ancrage achetés par un membre pour un invité sans compte. */
+  guest_tickets: PublicGuestTicket[]
 }

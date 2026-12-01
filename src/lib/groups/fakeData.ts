@@ -9,6 +9,7 @@ export const FAKE_MY_GROUP: Group = {
   anchor_wave_index: 3,
   anchor_start_time: '2026-06-15T06:20:00.000Z', // 08:20 Paris
   created_at: '2026-04-01T10:00:00.000Z',
+  guest_tickets: [],
   members: [
     {
       id: 'fake-member-1',

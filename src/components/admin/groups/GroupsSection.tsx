@@ -291,7 +291,7 @@ export function GroupsSection() {
         return <span className="flex min-w-0 items-center gap-2"><Crown className="h-4 w-4 shrink-0 text-warning" /><span className="truncate">{captain ? getMemberLabel(captain) : '—'}</span></span>
       },
     },
-    { id: 'members', header: 'Membres', cell: (group) => group.members.length },
+    { id: 'members', header: 'Membres', cell: (group) => (group.guest_tickets.length > 0 ? `${group.members.length} (+${group.guest_tickets.length} invités)` : group.members.length) },
     {
       id: 'anchor',
       header: 'Vague ancre',
@@ -512,6 +512,24 @@ export function GroupsSection() {
                 )
               })}
             </div>
+
+            {(editingGroup?.guest_tickets ?? []).length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Invités sans compte ({editingGroup?.guest_tickets.length})</p>
+                {(editingGroup?.guest_tickets ?? []).map((ticket) => {
+                  const owner = editingGroup?.members.find((member) => member.profile_id === ticket.owner_profile_id)
+                  return (
+                    <div key={ticket.registration_id} className="min-w-0 rounded-md border p-3">
+                      <p className="truncate text-sm font-medium">{ticket.email}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Billet pris par {owner ? getMemberLabel(owner) : 'un membre'}
+                        {ticket.bib_number !== null ? ` · dossard ${ticket.bib_number}` : ''}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : null}
           </div>
 
           <DialogFooter>

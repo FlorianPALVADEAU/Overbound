@@ -105,6 +105,7 @@ export function GroupDetails({ group, currentUserId }: { group: Group; currentUs
 
       <GroupMembers
         members={group.members}
+        guestTickets={group.guest_tickets}
         currentUserId={currentUserId}
         isCaptain={isCaptain}
         busy={busy}

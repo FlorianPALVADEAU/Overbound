@@ -15,6 +15,13 @@ export interface AdminGroupMember {
   refunded_at?: string | null
 }
 
+export interface AdminGuestTicket {
+  registration_id: string
+  email: string
+  owner_profile_id: string
+  bib_number: number | null
+}
+
 export interface AdminGroup {
   id: string
   name: string
@@ -29,6 +36,7 @@ export interface AdminGroup {
   anchor_initialized_at: string | null
   created_at: string
   members: AdminGroupMember[]
+  guest_tickets: AdminGuestTicket[]
 }
 
 interface AdminGroupsResponse {

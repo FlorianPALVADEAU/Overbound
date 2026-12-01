@@ -1,6 +1,7 @@
 import { formatProfileName } from '@/lib/account/profile'
 import { NextResponse } from 'next/server'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
+import { loadPublicGuestTickets, type GuestTicketsClient } from '@/lib/groups/loadGuestTickets'
 import type { Group, GroupMember } from '@/types/Group'
 
 export async function GET() {
@@ -88,6 +89,13 @@ export async function GET() {
       avatar_url: avatarMap.get(m.profile_id) ?? null,
     }))
 
+    // Tickets a member bought for people without an account stay on the buyer's account.
+    const guestTickets = await loadPublicGuestTickets(
+      admin as unknown as GuestTicketsClient,
+      (groupRow.anchor_event_id as string | null) ?? null,
+      profileIds,
+    )
+
     const group: Group = {
       id: groupRow.id as string,
       name: groupRow.name as string,
@@ -98,6 +106,7 @@ export async function GET() {
       anchor_start_time: (groupRow.anchor_start_time as string | null) ?? null,
       created_at: groupRow.created_at as string,
       members,
+      guest_tickets: guestTickets,
     }
 
     return NextResponse.json(group)

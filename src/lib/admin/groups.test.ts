@@ -64,3 +64,38 @@ describe('memberRefundedAt', () => {
     expect(memberRefundedAt([row({ user_id: 'someone-else', cancelled_at: '2026-10-01T10:00:00Z' })], PROFILE_ID, null)).toBeNull()
   })
 })
+
+describe('hydrateAdminGroups guest tickets', () => {
+  const EVENT = 'event-1'
+  const group = {
+    id: GROUP_ID, name: 'Majin', captain_id: PROFILE_ID, invite_code: 'M', anchor_event_id: EVENT, anchor_wave_index: 1,
+    anchor_start_time: null, anchor_initialized_by: null, anchor_initialized_from_profile_id: null, anchor_initialized_at: null, created_at: '2026-01-01',
+  }
+  const members = [{ id: 'm1', group_id: GROUP_ID, profile_id: PROFILE_ID, role: 'captain' as const, joined_at: '2026-01-01' }]
+  const users = [{ id: PROFILE_ID, email: 'marinewagner@free.fr' }]
+  const reg = (patch: Record<string, unknown>) => ({ id: 'r1', user_id: PROFILE_ID, event_id: EVENT, cancelled_at: null, email: 'marinewagner@free.fr', bib_number: 104, companion_of: null, ...patch })
+
+  it('exposes the full email of the guest ticket to the admin', () => {
+    const { groups } = hydrateAdminGroups([group], members, [], users, [reg({}), reg({ id: 'r2', email: 'datnwagm@free.fr', bib_number: 105 })])
+    expect(groups[0].guest_tickets).toEqual([{ registration_id: 'r2', email: 'datnwagm@free.fr', owner_profile_id: PROFILE_ID, bib_number: 105 }])
+  })
+
+  it('ignores tickets of other events, of non-members and cancelled ones', () => {
+    const { groups } = hydrateAdminGroups([group], members, [], users, [
+      reg({ id: 'a', event_id: 'other', email: 'x@y.fr' }),
+      reg({ id: 'b', user_id: 'stranger', email: 'x@y.fr' }),
+      reg({ id: 'c', email: 'x@y.fr', cancelled_at: '2026-02-01' }),
+    ])
+    expect(groups[0].guest_tickets).toEqual([])
+  })
+
+  it('has no guest tickets when the group has no anchor event', () => {
+    const { groups } = hydrateAdminGroups([{ ...group, anchor_event_id: null }], members, [], users, [reg({ email: 'x@y.fr' })])
+    expect(groups[0].guest_tickets).toEqual([])
+  })
+
+  it('skips registration rows that lack the guest fields', () => {
+    const { groups } = hydrateAdminGroups([group], members, [], users, [{ user_id: PROFILE_ID, event_id: EVENT, cancelled_at: null }])
+    expect(groups[0].guest_tickets).toEqual([])
+  })
+})

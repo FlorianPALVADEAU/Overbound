@@ -179,7 +179,7 @@ export async function GET(request: Request) {
     const { data: registrationsRows, error: registrationsError } = profileIds.length
       ? await admin
           .from('registrations')
-          .select('user_id, event_id, cancelled_at')
+          .select('id, user_id, event_id, cancelled_at, email, bib_number, companion_of')
           .eq('organization_id', auth.organizationId)
           .in('user_id', profileIds)
       : { data: [], error: null }

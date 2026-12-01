@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { filterMembers, memberDisplayName, sortMembers } from '@/lib/groups/members'
 import { UserAvatar } from '@/components/account/UserAvatar'
+import type { PublicGuestTicket } from '@/lib/groups/guestTickets'
 import type { GroupMember } from '@/types/Group'
 import { formatProfileName } from '@/lib/account/profile'
 
@@ -27,13 +28,14 @@ const PAGE_SIZE = 20
 
 interface GroupMembersProps {
   members: GroupMember[]
+  guestTickets: PublicGuestTicket[]
   currentUserId: string
   isCaptain: boolean
   busy: boolean
   onDelegate: (profileId: string) => void
 }
 
-export function GroupMembers({ members, currentUserId, isCaptain, busy, onDelegate }: GroupMembersProps) {
+export function GroupMembers({ members, guestTickets, currentUserId, isCaptain, busy, onDelegate }: GroupMembersProps) {
   const [query, setQuery] = useState('')
   const [visible, setVisible] = useState(SEARCH_THRESHOLD)
   const [delegateTarget, setDelegateTarget] = useState<GroupMember | null>(null)
@@ -102,6 +104,28 @@ export function GroupMembers({ members, currentUserId, isCaptain, busy, onDelega
           )
         })}
       </ul>
+
+      {guestTickets.length > 0 ? (
+        <div className="mt-6">
+          <div className="mb-2 flex items-baseline justify-between">
+            <Eyebrow>Invités sans compte</Eyebrow>
+            <p className="text-xs tabular-nums text-muted-foreground">{guestTickets.length}</p>
+          </div>
+          <ul>
+            {guestTickets.map((ticket) => {
+              const owner = members.find((member) => member.profile_id === ticket.owner_profile_id)
+              return (
+                <li key={ticket.registration_id} className="flex min-h-14 flex-col justify-center border-t border-border py-2 first:border-t-0">
+                  <span className="truncate text-base font-semibold">{ticket.masked_email}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    Billet pris par {owner ? memberDisplayName(owner) : 'un membre'}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       {matches.length === 0 ? <p className="py-4 text-sm text-muted-foreground">Aucun membre ne correspond.</p> : null}
 
