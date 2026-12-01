@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createSupabaseServer, supabaseAdmin } from '@/lib/supabase/server'
+import { sendTicketEmail } from '@/lib/email'
+import { formatWaveStartTime } from '@/lib/openSas'
+import { resolveQrImageUrl } from '@/lib/qrcode/upload'
+import { captureException } from '@/lib/sentry'
 import { fingerprintWaiver } from '@/lib/legal/waiverDocument'
 import { parseTshirtQuota, TSHIRT_SIZES } from '@/lib/tshirtOffer'
 import {
@@ -29,12 +33,13 @@ interface RegistrationRow {
   start_time: string | null
   wave_index: number | null
   bib_number: number | null
+  qr_code_token: string | null
   ticket: Relation<{ name: string | null }>
   event: Relation<{ title: string | null; date: string | null; location: string | null; tshirt_offer_quota: number | null }>
 }
 
 const REGISTRATION_SELECT = `
-  id, user_id, event_id, email, created_at, cancelled_at, tshirt_size, start_time, wave_index, bib_number,
+  id, user_id, event_id, email, created_at, cancelled_at, tshirt_size, start_time, wave_index, bib_number, qr_code_token,
   ticket:tickets(name),
   event:events(title, date, location, tshirt_offer_quota)
 `
@@ -82,6 +87,42 @@ async function isTshirtOffered(admin: ReturnType<typeof supabaseAdmin>, registra
     return false
   }
   return (count ?? 0) <= quota
+}
+
+/**
+ * The ticket goes out once the registration is complete, like at checkout. A failed send never undoes the
+ * signature: the ticket stays available from the account.
+ */
+async function sendTicket(
+  registration: RegistrationRow,
+  participant: { firstName: string; lastName: string },
+  origin: string,
+) {
+  if (!registration.email || !registration.qr_code_token) return
+  const event = firstRelation(registration.event)
+  const ticket = firstRelation(registration.ticket)
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? origin
+  try {
+    const sent = await sendTicketEmail({
+      to: registration.email,
+      participantName: `${participant.firstName} ${participant.lastName}`.trim(),
+      eventTitle: event?.title ?? 'Overbound',
+      eventDate: event?.date
+        ? new Date(event.date).toLocaleDateString('fr-FR', { dateStyle: 'full', timeZone: 'Europe/Paris' })
+        : '',
+      eventLocation: event?.location ?? '',
+      ticketName: ticket?.name ?? '',
+      startTime: formatWaveStartTime(registration.start_time),
+      waveIndex: registration.wave_index,
+      bibNumber: registration.bib_number,
+      qrUrl: await resolveQrImageUrl(registration.qr_code_token, siteUrl),
+      manageUrl: `${siteUrl.replace(/\/$/, '')}/account/tickets?ticket=${registration.id}`,
+    })
+    if (sent.error) throw new Error(sent.error.message)
+  } catch (error) {
+    console.error('[complete registration] ticket email failed', error)
+    captureException(error as Error, { context: 'complete_registration_ticket_email', registrationId: registration.id })
+  }
 }
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -184,6 +225,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         if (tshirtError) console.error('[complete registration] T-shirt size not saved', tshirtError)
       }
     }
+
+    await sendTicket(registration, submission.participant, request.nextUrl.origin)
 
     return NextResponse.json({ success: true, registrationId: registration.id })
   } catch (error) {

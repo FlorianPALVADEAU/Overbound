@@ -11,6 +11,10 @@ vi.mock('@/lib/supabase/server', () => ({
   supabaseAdmin: supabaseAdminMock,
 }))
 
+const { sendTicketEmailMock } = vi.hoisted(() => ({ sendTicketEmailMock: vi.fn() }))
+vi.mock('@/lib/email', () => ({ sendTicketEmail: sendTicketEmailMock }))
+vi.mock('@/lib/qrcode/upload', () => ({ resolveQrImageUrl: async (token: string) => `https://qr.example/${token}` }))
+
 import { GET, POST } from './route'
 
 const REGISTRATION = {
@@ -24,6 +28,7 @@ const REGISTRATION = {
   start_time: '2027-04-24T10:10:00Z',
   wave_index: 2,
   bib_number: 113,
+  qr_code_token: 'qr-1',
   ticket: { name: 'OPEN - Ultra Arena' },
   event: { title: 'Backyard', date: '2027-04-24T06:00:00Z', location: 'SQY', tshirt_offer_quota: 100 },
 }
@@ -100,6 +105,7 @@ const post = (body: unknown) =>
 describe('account registration completion', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sendTicketEmailMock.mockResolvedValue({ error: null })
     mockUser({ id: 'user-1', email: 'chloe@example.com' })
   })
 
@@ -111,6 +117,18 @@ describe('account registration completion', () => {
     expect(inserted).toHaveLength(1)
     expect(inserted[0]).toMatchObject({ registration_id: 'reg-1', context: 'purchase', signer_user_id: 'user-1' })
     expect(updates).toEqual([{ tshirt_size: 'M' }])
+    expect(sendTicketEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'chloe@example.com', bibNumber: 113, qrUrl: 'https://qr.example/qr-1', participantName: 'Chloé Lansardiere' }),
+    )
+  })
+
+  it('keeps the signature when the ticket email fails', async () => {
+    sendTicketEmailMock.mockResolvedValue({ error: { message: 'refused' } })
+    const { inserted } = mockAdmin()
+    const response = await post(VALID_BODY)
+
+    expect(response.status).toBe(200)
+    expect(inserted).toHaveLength(1)
   })
 
   it('refuses a registration that already has its waiver', async () => {
@@ -119,6 +137,7 @@ describe('account registration completion', () => {
 
     expect(response.status).toBe(409)
     expect(inserted).toHaveLength(0)
+    expect(sendTicketEmailMock).not.toHaveBeenCalled()
   })
 
   it('answers 409 when two submissions race on the unique waiver per registration', async () => {
