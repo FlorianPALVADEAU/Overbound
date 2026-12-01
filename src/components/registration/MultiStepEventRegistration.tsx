@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMyGroup } from '@/app/api/groups/groupQueries'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { useAutoJoinInvite } from '@/hooks/registration/useAutoJoinInvite'
+import { usePendingInvite } from '@/hooks/registration/usePendingInvite'
+import { GroupInviteBanner } from './GroupInviteBanner'
 import { useAddToCartTracking } from '@/hooks/registration/useAddToCartTracking'
 import { flexibleRefundPreviewCents } from '@/lib/checkout/flexibleRefundPreview'
 import { trackCheckoutStep } from '@/lib/analytics/checkoutEvents'
@@ -67,8 +68,8 @@ export default function MultiStepEventRegistration({
   const suppressEmptyParticipantsSyncRef = useRef(false)
   const participantsSectionRef = useRef<HTMLElement>(null)
   const cardPaymentRef = useRef<CardPaymentHandle>(null)
-  const [authReason, setAuthReason] = useState<'payment' | null>(null)
-  useAutoJoinInvite(inviteCode, Boolean(user))
+  const [authReason, setAuthReason] = useState<'payment' | 'group' | null>(null)
+  const pendingInvite = usePendingInvite(inviteCode)
   const currency = (tickets.find((ticket) => ticket.currency)?.currency ?? 'eur').toLowerCase()
 
   const { ticketSelections, setTicketSelections, ticketMap, selectedTicketSlots, totalParticipants, handleTicketQuantityChange } =
@@ -300,6 +301,15 @@ export default function MultiStepEventRegistration({
   return (
     <section className="mx-auto w-full space-y-8 pb-28 pt-6 lg:pb-12">
       <RegistrationHeader event={event} availableSpots={availableSpots} />
+
+      {pendingInvite.code ? (
+        <GroupInviteBanner
+          inviteCode={pendingInvite.code}
+          isSignedIn={Boolean(user)}
+          onRequestSignIn={() => setAuthReason('group')}
+          onDismiss={pendingInvite.dismiss}
+        />
+      ) : null}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start xl:gap-12">
         <div className="min-w-0 space-y-6">

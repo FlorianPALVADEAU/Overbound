@@ -51,6 +51,26 @@ export function useGroupInvitePreview(inviteCode: string | null, options?: { ena
   })
 }
 
+export interface GroupInviteSummary {
+  name: string
+  captain_first_name: string | null
+  members_count: number
+}
+
+/** Public: works for a visitor who is not signed in yet. */
+export function useGroupInviteSummary(inviteCode: string | null) {
+  return useQuery({
+    queryKey: ['group', 'invite-summary', inviteCode ?? ''] as const,
+    queryFn: async (): Promise<GroupInviteSummary> => {
+      const res = await fetch(`/api/groups/invite-summary?invite_code=${encodeURIComponent(inviteCode ?? '')}`)
+      if (!res.ok) throw new Error('Code invalide')
+      return (await res.json()) as GroupInviteSummary
+    },
+    enabled: Boolean(inviteCode),
+    retry: false,
+  })
+}
+
 export function useCreateGroup() {
   const qc = useQueryClient()
   return useMutation({

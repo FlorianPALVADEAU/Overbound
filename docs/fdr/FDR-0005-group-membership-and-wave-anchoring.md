@@ -6,6 +6,17 @@
 
 ---
 
+## Amendement 2026-12-01 : rejoindre un groupe par un clic explicite
+
+Remplace la décision du 2026-11-06 (« join silencieux depuis `?invite=` »). Un lien partagé sur les réseaux ne doit jamais ajouter quelqu'un à un groupe qu'il n'a pas choisi, et l'inscription par email perdait le `?invite=` à la confirmation.
+
+| Sujet | Décision |
+|---|---|
+| Join | Bandeau `GroupInviteBanner` en haut du tunnel : « Prénom t'invite dans son groupe », boutons « Rejoindre » et « Non merci ». Aucun join sans clic. Visiteur non connecté : le clic ouvre la connexion, puis il reste à cliquer « Rejoindre ». |
+| Mémoire du code | `?invite=` gardé 30 jours en `localStorage` (`inviteStorage.ts`), comme `?ref=`. Il revient à la prochaine visite de la page d'inscription. |
+| Aperçu public | `GET /api/groups/invite-summary` : nom du groupe, prénom du capitaine, nombre de membres. Jamais d'email ni de nom de famille. `/api/groups/preview` (session requise, email du capitaine) reste réservé au compte. |
+| Page ambassadeurs | « S'inscrire avec {Prénom} » mène à l'inscription avec le code ET le groupe de l'ambassadeur s'il en publie un. « Rejoindre l'équipe » ne porte que le groupe, sans code. |
+
 ## Decision
 
 Groups (Pack Entreprise) are collections of users (1 captain + N members) that can optionally establish a **wave anchor** on a specific event:

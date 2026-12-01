@@ -20,13 +20,14 @@ const recruitsLabel = (count: number) => (count === 1 ? '1 ami recruté' : `${co
 
 /** Relative link: the code (or the group) travels in the URL and is applied at registration. */
 const referralHref = (code: string, eventSlug: string | null) => buildReferralUrl('', code, eventSlug)
-/** Registration page with the group to join and, when there is one, the ambassador's code too. */
-const groupHref = (inviteCode: string, eventSlug: string, code: string | null) =>
+/** Registration page with the group to join and, when given, the ambassador's code too. */
+const registerHref = (eventSlug: string, inviteCode: string, code?: string | null) =>
   `/events/${encodeURIComponent(eventSlug)}/register?invite=${encodeURIComponent(inviteCode)}${code ? `&ref=${encodeURIComponent(code)}` : ''}`
 
 /**
  * One ambassador: a large portrait, the name in the display face, a short bio, then one primary action
- * (run with them). Joining their team is a text link, so each card has a single call to action.
+ * (register with their code, and their team when they publish one). "Rejoindre l'équipe" only joins the
+ * team, with no code: the two actions must not read as the same thing.
  */
 export function PublicAmbassadorCard({ ambassador, eventSlug }: PublicAmbassadorCardProps) {
   const firstName = ambassador.name.split(' ')[0]
@@ -67,7 +68,15 @@ export function PublicAmbassadorCard({ ambassador, eventSlug }: PublicAmbassador
 
         {ambassador.code ? (
           <Button asChild size="cta" className="mt-auto w-full">
-            <Link href={referralHref(ambassador.code, eventSlug)}>Courir avec {firstName}</Link>
+            <Link
+              href={
+                ambassador.group && eventSlug
+                  ? registerHref(eventSlug, ambassador.group.invite_code, ambassador.code)
+                  : referralHref(ambassador.code, eventSlug)
+              }
+            >
+              S’inscrire avec {firstName}
+            </Link>
           </Button>
         ) : null}
 
@@ -78,7 +87,7 @@ export function PublicAmbassadorCard({ ambassador, eventSlug }: PublicAmbassador
               <p className="truncate text-sm font-semibold">{ambassador.group.name}</p>
             </div>
             <Link
-              href={groupHref(ambassador.group.invite_code, eventSlug, ambassador.code)}
+              href={registerHref(eventSlug, ambassador.group.invite_code)}
               aria-label={`Rejoindre l’équipe ${ambassador.group.name}`}
               className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
             >

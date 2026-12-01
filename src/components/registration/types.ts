@@ -99,7 +99,7 @@ export interface MultiStepEventRegistrationProps {
   initialTicketId?: string | null
   /** Slot preselected from the event page; applied once to the first matching participant. */
   initialWaveIndex?: number | null
-  /** Group the visitor was invited to (?invite=CODE): joined silently once signed in. */
+  /** Group the visitor was invited to (?invite=CODE): offered in a banner; the visitor joins only by tapping "Rejoindre". */
   inviteCode?: string | null
   eventPriceTiers?: EventPriceTier[]
   /** Active registrations per tier, so the checkout seats the order like the payment API. */
