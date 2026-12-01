@@ -9,6 +9,7 @@ const REJECTION_MESSAGES: Record<PromoRejectionReason, (code: string) => string>
   ONE_TICKET_CODE: () => 'Un seul code promo billet par commande.',
   ONE_PRODUCT_CODE: () => 'Un seul code promo produit par commande.',
   OPEN_TICKET_CODE_WITHOUT_OPEN_TICKET: (code) => `Le code ${code} n'est valable que sur un billet OPEN.`,
+  RANKED_TICKET_CODE_WITHOUT_RANKED_TICKET: (code) => `Le code ${code} n'est valable que sur un billet RANKED.`,
 }
 
 export const promoRejectionMessage = ({ code, reason }: PromoRejection) => REJECTION_MESSAGES[reason](code)

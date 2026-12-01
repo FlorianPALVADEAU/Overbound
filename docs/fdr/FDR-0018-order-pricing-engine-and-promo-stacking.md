@@ -39,7 +39,7 @@ Les codes s'appliquent toujours dans cet ordre, quel que soit l'ordre de saisie 
 
 | Ordre | Famille | Porte sur |
 |---|---|---|
-| 1 | `…OPENTICKET` | le premier billet OPEN de la commande |
+| 1 | `…OPENTICKET`, `…RANKEDTICKET` | le premier billet OPEN (ou RANKED) de la commande ; refusé sans billet du bon format |
 | 2 | `LUOFF30`, `JUOFF50` | les billets ; n'ajoute que ce qui dépasse la remise du palier |
 | 3 | Pourcentage | ce qui reste à payer sur les billets |
 | 4 | Montant fixe | ce qui reste à payer sur les billets |

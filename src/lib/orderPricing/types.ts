@@ -99,6 +99,7 @@ export type PromoRejectionReason =
   | 'ONE_TICKET_CODE'
   | 'ONE_PRODUCT_CODE'
   | 'OPEN_TICKET_CODE_WITHOUT_OPEN_TICKET'
+  | 'RANKED_TICKET_CODE_WITHOUT_RANKED_TICKET'
 
 export interface PromoRejection {
   code: string

@@ -16,6 +16,9 @@ export const WELCOME_STACKABLE_CODE = 'WELCOME05'
 /** Codes ending with this suffix discount a single OPEN ticket. */
 export const OPEN_TICKET_CODE_SUFFIX = 'OPENTICKET'
 
+/** Codes ending with this suffix discount a single RANKED ticket. */
+export const RANKED_TICKET_CODE_SUFFIX = 'RANKEDTICKET'
+
 export const normalizePromoCode = (code: string | null | undefined) => (code ?? '').trim().toUpperCase()
 
 export const isTierExclusiveCode = (code: string) => TIER_EXCLUSIVE_CODES.has(normalizePromoCode(code))
@@ -23,3 +26,5 @@ export const isTierExclusiveCode = (code: string) => TIER_EXCLUSIVE_CODES.has(no
 export const isWelcomeStackableCode = (code: string) => normalizePromoCode(code) === WELCOME_STACKABLE_CODE
 
 export const isOpenTicketCode = (code: string) => normalizePromoCode(code).endsWith(OPEN_TICKET_CODE_SUFFIX)
+
+export const isRankedTicketCode = (code: string) => normalizePromoCode(code).endsWith(RANKED_TICKET_CODE_SUFFIX)

@@ -74,7 +74,7 @@ TDD sur domaine et use-cases. Chaque use-case : au moins un test succès + un te
 ### Promo code cumulative
 ⚠️ `['LUOFF30', 'JUOFF50']` ne peuvent **PAS** être cumulés — exception implicite.
 - Check logique dans [src/lib/registration.ts](src/lib/registration.ts#L50)
-- Open ticket promos (suffix `OPENTICKET`) ont règles spéciales
+- Open ticket promos (suffix `OPENTICKET`) ont règles spéciales ; idem `RANKEDTICKET` pour un seul billet RANKED. Un code sans l'un de ces suffixes ne restreint aucun format.
 
 ### Wave counter maintenance
 ⚠️ Après chaque wave assignment/reassignment, **TOUJOURS** rafraîchir `event_waves.assigned_count`.

@@ -8,6 +8,7 @@ import { strategyFor } from './index'
 import { openTicketStrategy } from './openTicket'
 import { percentStrategy } from './percent'
 import { productStrategy } from './product'
+import { rankedTicketStrategy } from './rankedTicket'
 import { tierExclusiveStrategy } from './tierExclusive'
 
 const participant = (unitPriceCents: number, isOpenFormat: boolean): TierPricedParticipant => ({
@@ -44,6 +45,19 @@ describe('openTicketStrategy', () => {
   it('never takes more than what is left to pay', () => {
     const outcome = openTicketStrategy.apply(percentCode('XOPENTICKET', 100), createBalance(1000, {}), context())
     expect(outcome).toEqual({ kind: 'applied', target: TICKETS, amountCents: 1000 })
+  })
+})
+
+describe('rankedTicketStrategy', () => {
+  it('discounts the first RANKED ticket only', () => {
+    const ctx = context({ participants: [participant(5000, true), participant(7000, false), participant(7000, false)] })
+    const outcome = rankedTicketStrategy.apply(percentCode('LUCKYRANKEDTICKET', 100), createBalance(19000, {}), ctx)
+    expect(outcome).toEqual({ kind: 'applied', target: TICKETS, amountCents: 7000 })
+  })
+
+  it('is rejected when the order has no RANKED ticket', () => {
+    const outcome = rankedTicketStrategy.apply(percentCode('LUCKYRANKEDTICKET', 100), createBalance(5000, {}), context())
+    expect(outcome).toEqual({ kind: 'rejected', reason: 'RANKED_TICKET_CODE_WITHOUT_RANKED_TICKET' })
   })
 })
 
@@ -107,6 +121,10 @@ describe('strategyFor', () => {
 
   it('routes an OPENTICKET code to the OPEN ticket strategy', () => {
     expect(strategyFor(percentCode('FREEOPENTICKET', 100))?.name).toBe('openTicket')
+  })
+
+  it('routes a RANKEDTICKET code to the RANKED ticket strategy', () => {
+    expect(strategyFor(percentCode('FREERANKEDTICKET', 100))?.name).toBe('rankedTicket')
   })
 
   it('routes a code with both a percentage and an amount to the percentage', () => {

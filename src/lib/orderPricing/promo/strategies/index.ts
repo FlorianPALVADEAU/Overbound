@@ -3,6 +3,7 @@ import { fixedAmountStrategy } from './fixedAmount'
 import { openTicketStrategy } from './openTicket'
 import { percentStrategy } from './percent'
 import { productStrategy } from './product'
+import { rankedTicketStrategy } from './rankedTicket'
 import { tierExclusiveStrategy } from './tierExclusive'
 
 /**
@@ -12,6 +13,7 @@ import { tierExclusiveStrategy } from './tierExclusive'
 export const DISCOUNT_STRATEGIES: readonly DiscountStrategy[] = [
   productStrategy,
   openTicketStrategy,
+  rankedTicketStrategy,
   tierExclusiveStrategy,
   percentStrategy,
   fixedAmountStrategy,
