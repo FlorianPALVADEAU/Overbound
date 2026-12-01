@@ -32,8 +32,13 @@ const build = (registrations: RecruitRegistration[], pointEvents: RecruitPointEv
 
 describe('buildRecruitRows', () => {
   it('credits the ledger points of a paid referral', () => {
-    const [row] = build([registration()], [event({ points: 2, race_format: 'ranked' })])
+    const [row] = build([registration({ ticket: { race_format: 'ranked' } })], [event({ points: 2, race_format: 'ranked' })])
     expect(row).toMatchObject({ points: 2, points_status: 'counted', race_format: 'ranked', payment_status: 'paid' })
+  })
+
+  it('detects RANKED from the ticket name when race_format is null, ignoring a ledger defaulted to open', () => {
+    const [row] = build([registration({ ticket: { name: 'RANKED - Ultra Arena', race_format: null } })], [event()])
+    expect(row.race_format).toBe('ranked')
   })
 
   it('shows 0 and "none" for a referral without a ledger event instead of inferring points', () => {

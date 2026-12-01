@@ -1,6 +1,7 @@
 import type { AmbassadorPointsStatus, AmbassadorRecruitRow } from '@/types/Ambassador'
 import { formatRecruitName, getTicketDetails } from '@/lib/ambassadors/dashboardHelpers'
 import { resolvePaymentStatus, resolveRaceFormat } from '@/lib/ambassadors/program'
+import { isRankedFormatTicket } from '@/lib/openSas'
 
 export interface RecruitRegistration {
   id: string
@@ -70,7 +71,12 @@ export function buildRecruitRows({
           registration.email,
         ),
         signup_date: registration.created_at,
-        race_format: resolveRaceFormat(event?.race_format ?? ticket.race_format),
+        // Ticket first: the ledger defaulted to 'open' while tickets.race_format was null.
+        race_format: ticket.race_format
+          ? resolveRaceFormat(ticket.race_format)
+          : isRankedFormatTicket(ticket.name, ticket.race_name)
+            ? 'ranked'
+            : resolveRaceFormat(event?.race_format),
         payment_status: resolvePaymentStatus(orderStatus),
         points: pointsStatus === 'counted' && event ? event.points : 0,
         points_status: pointsStatus,
