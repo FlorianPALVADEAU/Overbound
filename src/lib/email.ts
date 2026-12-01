@@ -14,6 +14,7 @@ import PromoCampaignEmail from '@/emails/PromoCampaignEmail'
 import InactiveUserEmail from '@/emails/InactiveUserEmail'
 import AbandonedCheckoutEmail from '@/emails/AbandonedCheckoutEmail'
 import CheckoutReminderEmail from '@/emails/CheckoutReminderEmail'
+import CompleteRegistrationEmail from '@/emails/CompleteRegistrationEmail'
 import ReceiptEmail from '@/emails/ReceiptEmail'
 import { EventUpdateEmail } from '@/emails/EventUpdateEmail'
 import AdminDigestEmail from '@/emails/AdminDigestEmail'
@@ -78,6 +79,27 @@ async function parentalAuthorizationAttachment() {
     content: file.toString('base64'),
     contentType: 'application/pdf',
   }
+}
+
+export async function sendCompleteRegistrationEmail(params: {
+  to: string
+  firstName?: string | null
+  eventTitle: string
+  eventDateLabel: string
+  ticketName: string | null
+  bibNumber: number | null
+  departureLabel: string | null
+  completeUrl: string
+}) {
+  const html = await renderEmail(CompleteRegistrationEmail(params))
+
+  return resend.emails.send({
+    from: UNFORMAL_FROM,
+    replyTo: SUPPORT_REPLY_TO,
+    to: params.to,
+    subject: 'Ta place est réservée : finalise ton inscription',
+    html,
+  })
 }
 
 export async function sendReceiptEmail(params: {
