@@ -1,0 +1,8 @@
+{
+  "eventId": "50927047-4392-4b9f-b776-3d7833c27d8b",
+  "openTicketId": "5dc606cd-6403-4a3d-8ca5-6c2a0cc51d03",
+  "orders": [
+    { "orderId": "a6cca5b5-6c07-411f-8729-b8d72f90dcff", "waveIndex": 7, "priceCents": 2900 },
+    { "orderId": "65a7cb77-dd2d-4905-976d-0e5425067bec", "waveIndex": 1, "priceCents": 2900 }
+  ]
+}
