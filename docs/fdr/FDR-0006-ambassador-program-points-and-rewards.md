@@ -61,6 +61,16 @@ Migration : `supabase/migrations/20261103120000_ambassador_nudges.sql` (table `a
 | Détection d'un code ambassadeur | Un code est ambassadeur s'il est lié par `ambassadors.promotional_code_id` **ou** par `ambassador_promotional_codes`. Avant cet amendement, la validation, le prix serveur (règle "un seul code ambassadeur"), le webhook et `registrations/create` ne lisaient que l'ancien lien : 34 des 59 liens de la base de dev n'étaient pas reconnus. Désormais un seul helper (`AMBASSADOR_LINK_SELECT`, `isAmbassadorPromoRow`). Effet de bord assumé : la règle "un seul code ambassadeur par commande" s'applique aussi aux ambassadeurs à codes multiples. |
 | Page de référence | `/design/ambassadeur` (données fixes, 404 en production) sert aux tests de mise en page. |
 
+## Amendement 2026-12-01 : le dossard compagnon OPEN rapporte des points
+
+Migration : `supabase/migrations/20261201160000_ambassador_points_open_companion.sql` (à appliquer manuellement après relecture).
+
+| Sujet | Décision |
+|---|---|
+| Règle | Décision du propriétaire : le dossard OPEN compagnon d'un dossard RANKED est de l'argent investi, il rapporte 1 point comme tout dossard OPEN. Remplace l'ancien choix « le compagnon ne porte pas de code donc 0 point ». |
+| Mécanisme | Le compagnon garde `promotional_code_id` nul (une seule source de code par commande). `award_ambassador_points_for_order` utilise le code du dossard lié (`companion_of`). Idempotent, auto-parrainage et commande à 0 € toujours exclus. |
+| Rattrapage | La migration crédite les compagnons déjà vendus de la saison (non rétroactif avant `started_at`). |
+
 ## Amendement 2026-11-05 : page publique des ambassadeurs
 
 Migration : `supabase/migrations/20261112100000_ambassador_public_profile.sql` (colonnes `ambassadors.public_opt_in` et `public_blocked`). À appliquer avant le déploiement du code.
