@@ -90,6 +90,7 @@ export async function sendCompleteRegistrationEmail(params: {
   bibNumber: number | null
   departureLabel: string | null
   completeUrl: string
+  isCorrection?: boolean
 }) {
   const html = await renderEmail(CompleteRegistrationEmail(params))
 
@@ -97,7 +98,9 @@ export async function sendCompleteRegistrationEmail(params: {
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
-    subject: 'Ta place est réservée : finalise ton inscription',
+    subject: params.isCorrection
+      ? 'Correction : le bon lien pour finaliser ton inscription'
+      : 'Ta place est réservée : finalise ton inscription',
     html,
   })
 }

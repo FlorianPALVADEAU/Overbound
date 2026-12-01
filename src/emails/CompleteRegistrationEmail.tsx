@@ -11,6 +11,8 @@ interface CompleteRegistrationEmailProps {
   /** Departure already given, e.g. "12h10". The holder can ask for another one by replying. */
   departureLabel: string | null
   completeUrl: string
+  /** The first email carried a link that did not work: say so before anything else. */
+  isCorrection?: boolean
 }
 
 /** Sent once to a holder whose registration was rebuilt after the checkout data was lost: one step left. */
@@ -22,6 +24,7 @@ export function CompleteRegistrationEmail({
   bibNumber,
   departureLabel,
   completeUrl,
+  isCorrection = false,
 }: CompleteRegistrationEmailProps) {
   const rows = [
     { label: 'Événement', value: eventTitle },
@@ -36,6 +39,11 @@ export function CompleteRegistrationEmail({
       <Eyebrow>Dernière étape</Eyebrow>
       <Title>Ta place est réservée, finalise ton inscription</Title>
       <Paragraph>{firstName ? `Bonjour ${firstName},` : 'Bonjour,'}</Paragraph>
+      {isCorrection ? (
+        <Paragraph>
+          Le lien de notre email précédent ne fonctionnait pas, c’est une erreur de notre part. Voici le bon : tu peux ignorer l’ancien message.
+        </Paragraph>
+      ) : null}
       <Paragraph>
         Ton paiement est bien reçu et ta place est réservée. À l’ouverture de la billetterie, un incident technique de notre côté a effacé les
         informations que tu avais saisies : ton inscription existe, mais il lui manque ta décharge signée, ton contact d’urgence et, selon

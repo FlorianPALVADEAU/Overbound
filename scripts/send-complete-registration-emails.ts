@@ -5,6 +5,7 @@
  * Usage (dry run by default, nothing is sent):
  *   node --env-file=.env.local --import tsx scripts/send-complete-registration-emails.ts scripts/recover-orphan-orders.config.json
  *   ... --to you@example.com   sends every email to that address instead (preview, the link still points to the real registration)
+ *   ... --correction           marks the email as a correction of a previous one whose link was wrong
  *   ... --send                 sends to the holders. Needs RESEND_API_KEY, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
  * A holder who already completed (a purchase waiver exists) is skipped, so the script can be run again.
  */
@@ -21,14 +22,22 @@ const args = process.argv.slice(2)
 const send = args.includes('--send')
 const toIndex = args.indexOf('--to')
 const previewTo = toIndex >= 0 ? args[toIndex + 1] : null
-const configPath = args.find((arg, index) => !arg.startsWith('--') && (toIndex < 0 || index !== toIndex + 1))
+const siteUrlArgIndex = args.indexOf('--site-url')
+const correction = args.includes('--correction')
+// Values of --to and --site-url are not the config path; an absent flag (index -1) must exclude nothing.
+const flagValueIndexes = new Set([toIndex, siteUrlArgIndex].filter((index) => index >= 0).map((index) => index + 1))
+const configPath = args.find((arg, index) => !arg.startsWith('--') && !flagValueIndexes.has(index))
 if (!configPath) throw new Error('Usage: send-complete-registration-emails.ts <config.json> [--to address | --send]')
 
 const config = JSON.parse(readFileSync(configPath, 'utf8')) as Config
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 if (!url || !serviceKey) throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required')
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.overbound-race.com').replace(/\/$/, '')
+// Links go to customers: never read NEXT_PUBLIC_SITE_URL here, a local .env.local points it at localhost.
+const siteUrlIndex = args.indexOf('--site-url')
+const siteUrl = (siteUrlIndex >= 0 ? args[siteUrlIndex + 1] : 'https://www.overbound-race.com').replace(/\/$/, '')
+if (!/^https:\/\//.test(siteUrl)) throw new Error(`Refusing to build customer links on ${siteUrl}: pass an https --site-url`)
+console.log(`Links point to ${siteUrl}`)
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
 const mode = send ? '[send]' : previewTo ? `[preview to ${previewTo}]` : '[dry-run]'
@@ -80,6 +89,7 @@ async function main() {
         ? new Date(registration.start_time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h')
         : null,
       completeUrl: `${siteUrl}/account/registration/${registration.id}/complete`,
+      isCorrection: correction,
     }
 
     console.log(`${mode} order ${orderId.slice(0, 8)} -> ${recipient}: bib ${message.bibNumber}, departure ${message.departureLabel}, ${message.completeUrl}`)

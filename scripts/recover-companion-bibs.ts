@@ -40,7 +40,9 @@ interface Config {
 const args = process.argv.slice(2)
 const apply = args.includes('--apply')
 const sendEmails = args.includes('--send-emails')
-const configPath = args.find((arg) => !arg.startsWith('--'))
+const siteUrlArgIndex = args.indexOf('--site-url')
+// The value of --site-url is not the config path; an absent flag (index -1) must exclude nothing.
+const configPath = args.find((arg, index) => !arg.startsWith('--') && (siteUrlArgIndex < 0 || index !== siteUrlArgIndex + 1))
 if (!configPath) throw new Error('Usage: recover-companion-bibs.ts <config.json> [--apply] [--send-emails]')
 if (sendEmails && !apply) throw new Error('--send-emails needs --apply')
 
@@ -48,7 +50,11 @@ const config = JSON.parse(readFileSync(configPath, 'utf8')) as Config
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 if (!url || !serviceKey) throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required')
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.overbound-race.com').replace(/\/$/, '')
+// Links go to customers: never read NEXT_PUBLIC_SITE_URL here, a local .env.local points it at localhost.
+const siteUrlIndex = args.indexOf('--site-url')
+const siteUrl = (siteUrlIndex >= 0 ? args[siteUrlIndex + 1] : 'https://www.overbound-race.com').replace(/\/$/, '')
+if (!/^https:\/\//.test(siteUrl)) throw new Error(`Refusing to build customer links on ${siteUrl}: pass an https --site-url`)
+console.log(`Links point to ${siteUrl}`)
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
 const log = (message: string) => console.log(`${apply ? '[apply]' : '[dry-run]'} ${message}`)
