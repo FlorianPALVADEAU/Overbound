@@ -105,7 +105,7 @@ describe('POST /api/webhooks/stripe', () => {
   })
 
   it('returns 200 (ok) and ignores unhandled Stripe event types', async () => {
-    constructEventMock.mockReturnValue({ id: 'evt_2', type: 'charge.refunded', data: { object: {} } })
+    constructEventMock.mockReturnValue({ id: 'evt_2', type: 'customer.created', data: { object: {} } })
 
     const response = await POST(createRequest())
 

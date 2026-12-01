@@ -2,6 +2,7 @@ import Stripe from 'stripe'
 import { NextRequest } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { sendAdminPushNotification } from '@/lib/push'
+import { syncFullRefund, type RefundedCharge } from '@/lib/stripe/refundSync'
 import {
   TICKET_TRANSFER_METADATA_TYPE,
   unlockTransferFromCheckout,
@@ -86,6 +87,24 @@ export async function POST(request: NextRequest) {
     case 'payment_intent.canceled': {
       const paymentIntent = event.data.object as Stripe.PaymentIntent
       console.log('Payment canceled:', paymentIntent.id)
+      break
+    }
+
+    case 'charge.refunded': {
+      try {
+        const outcome = await syncFullRefund(admin, event.data.object as unknown as RefundedCharge)
+        console.log('Charge refund processed:', event.id, outcome)
+        if (outcome.kind === 'synced' && outcome.skipped > 0) {
+          await sendAdminPushNotification({
+            title: 'Remboursement Stripe : billet déjà check-in',
+            body: `${outcome.skipped} inscription(s) non annulée(s) sur la commande ${outcome.orderId}`,
+            url: `${siteUrl}/dashboard/orders`,
+          }).catch((pushError) => console.error('[push] refund warning error', pushError))
+        }
+      } catch (refundError) {
+        console.error('Error processing charge refund:', refundError)
+        return new Response('Error processing refund', { status: 500 })
+      }
       break
     }
 

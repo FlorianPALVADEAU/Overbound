@@ -1,9 +1,0 @@
-{
-  "eventId": "50927047-4392-4b9f-b776-3d7833c27d8b",
-  "ticketId": "5dc606cd-6403-4a3d-8ca5-6c2a0cc51d03",
-  "orders": [
-    { "orderId": "78246b03-79e4-4916-acb1-f7a9f9786810", "promoCode": "JULIEND20", "paidTicketCents": 4799, "sexOverride": "femme" },
-    { "orderId": "d7f7e107-91ec-4013-a986-de91445eb8df", "promoCode": "JULIEND20", "paidTicketCents": 4799 },
-    { "orderId": "59a95345-5a8f-42b6-8009-91714f179af6", "promoCode": "JULIEND20", "paidTicketCents": 4799 }
-  ]
-}
