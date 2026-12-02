@@ -107,10 +107,10 @@ describe('nudgeAmbassadorNearGoal', () => {
   })
 
   it('releases the nudge when the email fails so a retry can resend', async () => {
-    sendNudgeMock.mockRejectedValue(new Error('Resend down'))
+    sendNudgeMock.mockRejectedValue(new Error('Mail transport down'))
     const { admin, deleted } = createAdmin({ totalPoints: 6 })
 
-    await expect(nudgeAmbassadorNearGoal(admin, 'amb-1')).rejects.toThrow('Resend down')
+    await expect(nudgeAmbassadorNearGoal(admin, 'amb-1')).rejects.toThrow('Mail transport down')
     expect(deleted.length).toBeGreaterThan(0)
   })
 

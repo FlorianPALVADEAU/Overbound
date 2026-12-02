@@ -194,7 +194,7 @@ export async function POST(request: NextRequest) {
         fbc,
         event_source_url: eventSourceUrl,
       },
-      // Pas de receipt_email : le reçu est envoyé par Overbound (Resend), pas par Stripe.
+      // Pas de receipt_email : le reçu est envoyé par Overbound (Amazon SES), pas par Stripe.
       description: `${event.title} - Billets et options`,
     })
 

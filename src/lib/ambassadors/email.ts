@@ -1,11 +1,10 @@
-import { Resend } from 'resend'
 import { wrapHtmlWithLayout } from '@/lib/email/wrapWithLayout'
 import { getEmailAssetsBaseUrl } from '@/lib/email/config'
 import { buildReferralUrl } from '@/lib/attribution/referral'
 import { loadOpenEventSlug } from '@/lib/events/loadOpenEventSlug'
 import { supabaseAdmin } from '@/lib/supabase/server'
+import { sendTransactionalEmail } from '@/lib/email/transport/transactional'
 
-const resend = new Resend(process.env.RESEND_API_KEY!)
 const EMAIL_FROM = process.env.SEND_FROM_EMAIL || 'no-reply@overbound-race.com'
 const SUPPORT_EMAIL = 'contact@overbound-race.com'
 
@@ -41,13 +40,13 @@ export async function sendAmbassadorRewardClaimRequestEmail(params: {
     `,
   })
 
-  const { error } = await resend.emails.send({
+  const { error } = await sendTransactionalEmail({
     from: EMAIL_FROM,
     to: SUPPORT_EMAIL,
     subject: 'Un ambassadeur réclame sa récompense',
     html,
   })
-  if (error) throw new Error(`Resend: ${error.message}`)
+  if (error) throw new Error(`SES: ${error.message}`)
 }
 
 export async function sendAmbassadorRewardEarnedEmail(params: {
@@ -82,7 +81,7 @@ export async function sendAmbassadorRewardEarnedEmail(params: {
     `,
   })
 
-  await resend.emails.send({
+  await sendTransactionalEmail({
     from: EMAIL_FROM,
     to,
     subject: 'Nouveau palier ambassadeur débloqué',
@@ -117,13 +116,13 @@ export async function sendAmbassadorPointsNudgeEmail(params: {
     `,
   })
 
-  const { error } = await resend.emails.send({
+  const { error } = await sendTransactionalEmail({
     from: EMAIL_FROM,
     to,
     subject: `Plus que ${points} avant ${goalName}`,
     html,
   })
-  if (error) throw new Error(`Resend: ${error.message}`)
+  if (error) throw new Error(`SES: ${error.message}`)
 }
 
 export async function sendAmbassadorRewardStatusEmail(params: {
@@ -152,7 +151,7 @@ export async function sendAmbassadorRewardStatusEmail(params: {
     `,
   })
 
-  await resend.emails.send({
+  await sendTransactionalEmail({
     from: EMAIL_FROM,
     to,
     subject: 'Mise à jour de ta récompense',
@@ -190,7 +189,7 @@ export async function sendAmbassadorWelcomeEmail(params: {
     `,
   })
 
-  await resend.emails.send({
+  await sendTransactionalEmail({
     from: EMAIL_FROM,
     to,
     subject: 'Bienvenue dans l’équipe ambassadeur',
@@ -231,7 +230,7 @@ export async function sendAmbassadorCodeAssignedEmail(params: {
     `,
   })
 
-  await resend.emails.send({
+  await sendTransactionalEmail({
     from: EMAIL_FROM,
     to,
     subject: 'Ton code ambassadeur est prêt',

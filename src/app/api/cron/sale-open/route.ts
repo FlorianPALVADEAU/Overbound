@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import {
-  getMarketingTransportName,
+  MARKETING_PROVIDER,
   isMarketingTransportConfigured,
 } from '@/lib/email/transport'
 import { isSaleOpenDue, SALE_OPEN_SUBJECT } from '@/lib/email/saleOpen'
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   if (!isMarketingTransportConfigured()) {
     return NextResponse.json(
-      { ok: false, error: `marketing transport "${getMarketingTransportName()}" is not configured` },
+      { ok: false, error: 'marketing transport SES is not configured' },
       { status: 500 },
     )
   }

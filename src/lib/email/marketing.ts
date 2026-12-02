@@ -5,7 +5,7 @@ import {
 import { createHash } from 'node:crypto'
 import { runCampaign, type CampaignReport } from '@/lib/email/campaign'
 import {
-  getMarketingTransportName,
+  MARKETING_PROVIDER,
   isMarketingTransportConfigured,
   type SendResult,
 } from '@/lib/email/transport'
@@ -90,14 +90,14 @@ async function dispatchMarketingEmails(
   context: Record<string, unknown> = {},
 ): Promise<CampaignReport | null> {
   if (!isMarketingTransportConfigured()) {
-    console.error(`[marketing] ${getMarketingTransportName()} is not configured, ${emailType} not sent`)
+    console.error(`[marketing] SES is not configured, ${emailType} not sent`)
     return null
   }
 
   const eligible = await filterRecipientsByDigestFrequency(recipients)
   const report = await runCampaign({
     campaignKey: campaignKeyFor(emailType, context),
-    provider: getMarketingTransportName(),
+    provider: MARKETING_PROVIDER,
     recipients: eligible,
     send: sendFn,
   })

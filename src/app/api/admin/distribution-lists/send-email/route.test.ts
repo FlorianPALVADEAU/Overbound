@@ -12,7 +12,7 @@ vi.mock('@/lib/email/segmentedAudience', () => ({ resolveSegmentedAudience: reso
 vi.mock('@/lib/email/campaign', () => ({ runCampaign: runCampaignMock }))
 vi.mock('@/lib/email/transport', () => ({
   deliverMarketingMail: vi.fn(),
-  getMarketingTransportName: () => 'ses',
+  MARKETING_PROVIDER: 'ses',
   isMarketingTransportConfigured: () => true,
 }))
 vi.mock('@/lib/email/unsubscribe', () => ({ generateMarketingUnsubscribeUrl: () => 'https://example.test/unsub' }))

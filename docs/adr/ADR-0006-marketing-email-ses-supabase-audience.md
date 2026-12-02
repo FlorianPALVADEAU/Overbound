@@ -1,6 +1,6 @@
 # ADR-0006 - Emails marketing via Amazon SES, audience portée par Supabase
 
-- Statut: Accepted
+- Statut: Accepted. Contraction faite le 2026-12-01 ([ADR-0007](./ADR-0007-transactional-email-ses.md)) : Resend, le transport `MARKETING_TRANSPORT`, `resendAudiences.ts` et `EMAIL_CONTACTS_SYNC` sont supprimés. SES est le seul fournisseur.
 - Date: 2026-10-29
 - Décideurs: Florian Palvadeau
 - Référence(s): [ADR-0003](./ADR-0003-resend-transactional-email.md) (partiellement supersédé),

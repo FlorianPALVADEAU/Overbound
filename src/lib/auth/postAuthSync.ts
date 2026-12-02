@@ -2,11 +2,6 @@ import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { syncProviderAvatar } from '@/lib/account/avatarStorage'
 import { profileNameFromUserMetadata } from '@/lib/account/profile'
-import {
-  DEFAULT_MARKETING_LIST_SLUGS,
-  mapSlugsToAudienceIds,
-  subscribeResendContactToAudiences,
-} from '@/lib/email/resendAudiences'
 
 type ProfileRow = {
   id: string
@@ -247,26 +242,4 @@ export async function runPostAuthSync(user: User) {
   const profile = await ensureProfile(user)
   await linkEmailSubscriptionsToUser(user, profile)
   await syncProviderAvatar(supabaseAdmin(), user.id, user.user_metadata)
-
-  // Keep Resend in sync for every authenticated account so account emails are always present.
-  if (user.email) {
-    const { audienceIds } = mapSlugsToAudienceIds([...DEFAULT_MARKETING_LIST_SLUGS])
-    if (audienceIds.length > 0) {
-      const names = profile ?? profileNameFromUserMetadata(user.user_metadata)
-      try {
-        await subscribeResendContactToAudiences({
-          email: user.email,
-          firstName: names.first_name,
-          lastName: names.last_name,
-          audienceIds,
-          properties: {
-            user_id: user.id,
-            source: 'post_auth_sync',
-          },
-        })
-      } catch (error) {
-        console.error('[post-auth-sync] resend sync failed', error)
-      }
-    }
-  }
 }

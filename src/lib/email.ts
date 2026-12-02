@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Resend } from 'resend'
 import { PARENTAL_AUTHORIZATION_PDF_PATH } from '@/constants/registration'
 import TicketEmail from '@/emails/TicketEmail'
 import OnboardingEmail from '@/emails/OnboardingEmail'
@@ -34,8 +33,7 @@ import { renderEmail } from '@/lib/email/render'
 import type { ReceiptLine, ReceiptParticipant } from '@/lib/email/receiptBreakdown'
 import { deliverMarketingMail, type SendResult } from '@/lib/email/transport'
 import { generateMarketingUnsubscribeUrl } from '@/lib/email/unsubscribe'
-
-const resend = new Resend(process.env.RESEND_API_KEY!)
+import { sendTransactionalEmail } from '@/lib/email/transport/transactional'
 
 const UNFORMAL_FROM = 'Florian d\'Overbound <no-reply@overbound-race.com>'
 const FORMAL_FROM = 'Overbound <no-reply@overbound-race.com>'
@@ -59,7 +57,7 @@ export async function sendTicketEmail(params: {
   const html = await renderEmail(TicketEmail(params))
   const attachments = params.isMinor ? [await parentalAuthorizationAttachment()] : undefined
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -104,7 +102,7 @@ export async function sendReceiptEmail(params: {
 }) {
   const html = await renderEmail(ReceiptEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: FORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -122,7 +120,7 @@ export async function sendOnboardingEmail(params: {
 }) {
   const html = await renderEmail(OnboardingEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -139,7 +137,7 @@ export async function sendProfileCompletionReminderEmail(params: {
 }) {
   const html = await renderEmail(ProfileCompletionReminderEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -165,7 +163,7 @@ export async function sendEventPrepEmail(params: {
 
   const html = await renderEmail(EventPrepEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -186,7 +184,7 @@ export async function sendPostEventThankYouEmail(params: {
 }) {
   const html = await renderEmail(PostEventThankYouEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: FORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -219,7 +217,7 @@ export async function sendSupportContactEmail(params: {
     }),
   )
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     to: params.to,
     replyTo: params.requesterEmail,
@@ -251,7 +249,7 @@ export async function sendB2bQuoteRequestEmail(params: {
 }) {
   const html = await renderEmail(B2bQuoteRequestEmail({ ...params, email: params.replyTo }))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     to: params.to,
     replyTo: params.replyTo,
@@ -271,7 +269,7 @@ export async function sendB2bQuoteConfirmationEmail(params: {
 }) {
   const html = await renderEmail(B2bQuoteConfirmationEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     to: params.to,
     replyTo: SUPPORT_REPLY_TO,
@@ -296,7 +294,7 @@ export async function sendSupportContactConfirmationEmail(params: {
     }),
   )
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -345,7 +343,7 @@ export async function sendEventOpeningEmail(params: {
 
   const html = await renderEmail(EventOpeningEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -420,7 +418,7 @@ export async function sendInactiveUserEmail(params: {
 
   const html = await renderEmail(InactiveUserEmail({ ...params, unsubscribeUrl }))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -445,7 +443,7 @@ export async function sendAbandonedCheckoutEmail(params: {
 }) {
   const html = await renderEmail(AbandonedCheckoutEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -458,7 +456,7 @@ export async function sendAbandonedCheckoutEmail(params: {
 export async function sendCheckoutReminderEmail(params: { to: string; eventTitle: string; resumeUrl: string }) {
   const html = await renderEmail(CheckoutReminderEmail({ eventTitle: params.eventTitle, resumeUrl: params.resumeUrl }))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -480,7 +478,7 @@ export async function sendEventUpdateEmail(params: {
 }) {
   const html = await renderEmail(EventUpdateEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: FORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -507,7 +505,7 @@ export async function sendAdminDigestEmail(params: {
 }) {
   const html = await renderEmail(AdminDigestEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: FORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -537,7 +535,7 @@ export async function sendVolunteerRecruitmentEmail(params: {
 }) {
   const html = await renderEmail(VolunteerRecruitmentEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -561,7 +559,7 @@ export async function sendVolunteerAssignmentEmail(params: {
 }) {
   const html = await renderEmail(VolunteerAssignmentEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -589,7 +587,7 @@ export async function sendVolunteerApplicationEmail(params: {
 }) {
   const html = await renderEmail(VolunteerApplicationEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: FORMAL_FROM,
     to: params.to,
     subject: `Nouvelle candidature bénévole — ${params.applicantName}`,
@@ -612,7 +610,7 @@ export async function sendVolunteerApplicationConfirmationEmail(params: {
 }) {
   const html = await renderEmail(VolunteerApplicationConfirmationEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -630,7 +628,7 @@ export async function sendPopupSubscribeConfirmationEmail(params: {
 }) {
   const html = await renderEmail(PopupSubscribeConfirmationEmail(params))
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -656,7 +654,7 @@ export async function sendLuckyWheelRewardEmail(params: {
     }),
   )
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -684,7 +682,7 @@ export async function sendLuckyWheelReminderEmail(params: {
     }),
   )
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: UNFORMAL_FROM,
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
@@ -711,7 +709,7 @@ export async function sendTransferReceivedEmail(params: {
 }) {
   const { to, ...props } = params
   const html = await renderEmail(TransferReceivedEmail(props))
-  const result = await resend.emails.send({
+  const result = await sendTransactionalEmail({
     from: FORMAL_FROM,
     to,
     replyTo: SUPPORT_REPLY_TO,
@@ -732,7 +730,7 @@ export async function sendTransferHandedOverEmail(params: {
 }) {
   const { to, ...props } = params
   const html = await renderEmail(TransferHandedOverEmail(props))
-  const result = await resend.emails.send({
+  const result = await sendTransactionalEmail({
     from: FORMAL_FROM,
     to,
     replyTo: SUPPORT_REPLY_TO,
@@ -753,7 +751,7 @@ export async function sendFlexibleRefundEmail(params: {
 }) {
   const { to, ...props } = params
   const html = await renderEmail(FlexibleRefundEmail(props))
-  const result = await resend.emails.send({
+  const result = await sendTransactionalEmail({
     from: FORMAL_FROM,
     to,
     replyTo: SUPPORT_REPLY_TO,

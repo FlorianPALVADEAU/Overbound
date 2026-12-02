@@ -144,7 +144,7 @@ const handlePost = async (request: NextRequest) => {
           qrUrl: SAMPLE_QR,
           manageUrl: `${ACCOUNT_URL}/tickets`,
         })
-        // Resend reports a rejected send in `error` without throwing: a test send must not claim success.
+        // The transport reports a rejected send in `error` without throwing: a test send must not claim success.
         if (sent.error) throw new Error(sent.error.message)
         return 'Billet de démonstration envoyé.'
       },

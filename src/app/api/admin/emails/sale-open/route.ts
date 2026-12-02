@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 import { supabaseCampaignLedger } from '@/lib/email/campaignLedger'
 import {
-  getMarketingTransportName,
+  MARKETING_PROVIDER,
   isMarketingTransportConfigured,
 } from '@/lib/email/transport'
 import { isSaleOpened, SALE_OPEN_SUBJECT, saleOpenCampaignKey } from '@/lib/email/saleOpen'
@@ -75,7 +75,7 @@ async function handlePost(request: NextRequest) {
 
     if (!isMarketingTransportConfigured()) {
       return NextResponse.json(
-        { error: `Transport marketing "${getMarketingTransportName()}" non configuré.` },
+        { error: 'Transport marketing SES non configuré.' },
         { status: 500 },
       )
     }

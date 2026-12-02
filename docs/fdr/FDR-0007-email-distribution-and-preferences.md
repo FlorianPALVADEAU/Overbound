@@ -19,6 +19,10 @@
 
 Les exemples SQL de cette FDR restent une spécification historique; ils ne prouvent pas une migration appliquée.
 
+## Amendement 2026-12-01 (ADR-0007)
+
+Resend est retiré du code : contacts, segments, topics et transport. La table de l'amendement du 2026-10-29 ci-dessous reste valable pour l'audience ; les lignes qui parlent de `EMAIL_CONTACTS_SYNC` et de `resendAudiences.ts` sont caduques, ces éléments n'existent plus.
+
 ## Amendement — 2026-10-29 (ADR-0006)
 
 La décision « Supabase est le référentiel, Resend une projection » est maintenant appliquée dans le code, et l'envoi marketing quitte Resend pour Amazon SES. Voir [ADR-0006](../adr/ADR-0006-marketing-email-ses-supabase-audience.md).

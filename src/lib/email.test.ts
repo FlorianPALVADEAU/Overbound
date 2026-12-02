@@ -5,10 +5,8 @@ const { sendMock, renderEmailMock } = vi.hoisted(() => ({
   renderEmailMock: vi.fn(),
 }))
 
-vi.mock('resend', () => ({
-  Resend: class {
-    emails = { send: sendMock }
-  },
+vi.mock('@/lib/email/transport/transactional', () => ({
+  sendTransactionalEmail: sendMock,
 }))
 
 vi.mock('@/lib/email/render', () => ({
@@ -78,7 +76,7 @@ describe('sendTicketEmail', () => {
     expect(sendMock.mock.calls[0][0].attachments).toBeUndefined()
   })
 
-  it('propagates the resolved Resend response (including embedded API errors) without throwing', async () => {
+  it('propagates the resolved send result (including embedded API errors) without throwing', async () => {
     sendMock.mockResolvedValueOnce({
       data: null,
       error: { name: 'validation_error', message: 'Invalid `to` field' },
@@ -92,13 +90,13 @@ describe('sendTicketEmail', () => {
     })
   })
 
-  it('rejects when the Resend client throws (e.g. network failure)', async () => {
+  it('rejects when the transport throws (e.g. network failure)', async () => {
     sendMock.mockRejectedValueOnce(new Error('network unreachable'))
 
     await expect(sendTicketEmail(baseParams)).rejects.toThrow('network unreachable')
   })
 
-  it('rejects when template rendering fails, without ever calling Resend', async () => {
+  it('rejects when template rendering fails, without ever calling the transport', async () => {
     renderEmailMock.mockRejectedValueOnce(new Error('render failed'))
 
     await expect(sendTicketEmail(baseParams)).rejects.toThrow('render failed')
@@ -163,7 +161,7 @@ describe('sendReceiptEmail', () => {
     expect(result).toBeUndefined()
   })
 
-  it('propagates the resolved Resend response (including embedded API errors) without throwing', async () => {
+  it('propagates the resolved send result (including embedded API errors) without throwing', async () => {
     sendMock.mockResolvedValueOnce({
       data: null,
       error: { name: 'rate_limit_exceeded', message: 'Too many requests' },
@@ -177,7 +175,7 @@ describe('sendReceiptEmail', () => {
     })
   })
 
-  it('rejects when the Resend client throws', async () => {
+  it('rejects when the transport throws', async () => {
     sendMock.mockRejectedValueOnce(new Error('service unavailable'))
 
     await expect(sendReceiptEmail(baseParams)).rejects.toThrow('service unavailable')

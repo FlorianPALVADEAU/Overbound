@@ -121,9 +121,7 @@ export async function GET(request: NextRequest) {
         admin,
       })
 
-      // Keep the database stats as the displayed source of truth. Resend is a
-      // delivery projection and must not silently replace a valid count with
-      // zero when an audience mapping is missing or stale.
+      // The database stats are the displayed source of truth.
       return NextResponse.json({ data: enhancedData }, { status: 200 })
     } else {
       // Regular query

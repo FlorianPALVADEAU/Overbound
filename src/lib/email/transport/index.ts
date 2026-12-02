@@ -1,31 +1,20 @@
-import { sendMarketingEmailViaResend } from './resend'
-import { sendMarketingEmail as sendMarketingEmailViaSes } from './ses'
+import { sendMarketingEmail } from './ses'
 import type { MarketingEmailMessage, SendResult } from './types'
 
 /** Replies to marketing mail land in the mailbox the team reads: the sender address has none. */
 export const MARKETING_REPLY_TO = 'contact@overbound-race.com'
 
-export type MarketingTransportName = 'ses' | 'resend'
+/** Recorded in the campaign ledger next to each send. */
+export const MARKETING_PROVIDER = 'ses'
 
-/** MARKETING_TRANSPORT=ses routes marketing mail through Amazon SES; anything else keeps Resend. */
-export function getMarketingTransportName(): MarketingTransportName {
-  return process.env.MARKETING_TRANSPORT?.trim().toLowerCase() === 'ses' ? 'ses' : 'resend'
-}
-
-/** False when the selected provider lacks its credentials: nothing must be recorded as failed then. */
+/** False when SES lacks its settings: nothing must be recorded as failed then. */
 export function isMarketingTransportConfigured(): boolean {
-  if (getMarketingTransportName() === 'ses') {
-    return Boolean(process.env.AWS_REGION && process.env.SES_FROM_MARKETING && process.env.SES_CONFIGURATION_SET)
-  }
-  return Boolean(process.env.RESEND_API_KEY)
+  return Boolean(process.env.AWS_REGION && process.env.SES_FROM_MARKETING && process.env.SES_CONFIGURATION_SET)
 }
 
-/** The only entry point for marketing mail. Transactional mail never goes through here. */
+/** The only entry point for marketing mail. Transactional mail goes through `sendTransactionalEmail`. */
 export function deliverMarketingMail(message: MarketingEmailMessage): Promise<SendResult> {
-  const withReplyTo = { ...message, replyTo: message.replyTo ?? MARKETING_REPLY_TO }
-  return getMarketingTransportName() === 'ses'
-    ? sendMarketingEmailViaSes(withReplyTo)
-    : sendMarketingEmailViaResend(withReplyTo)
+  return sendMarketingEmail({ ...message, replyTo: message.replyTo ?? MARKETING_REPLY_TO })
 }
 
 export type { MarketingEmailMessage, SendFailure, SendResult } from './types'

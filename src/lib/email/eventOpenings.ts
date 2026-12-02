@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { sendEventOpeningEmail } from '@/lib/email'
+import { isTransactionalEmailConfigured } from '@/lib/email/transport/transactional'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://overbound.com'
 
@@ -19,7 +20,7 @@ interface NotificationRow {
 }
 
 export async function notifyEventOpening(eventId: string) {
-  if (!process.env.RESEND_API_KEY) {
+  if (!isTransactionalEmailConfigured()) {
     return
   }
 

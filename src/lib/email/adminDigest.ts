@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { getLastEmailLog, recordEmailLog } from '@/lib/email/emailLogs'
 import { sendAdminDigestEmail } from '@/lib/email'
 import { firstNameFromUserMetadata } from '@/lib/account/profile'
+import { isTransactionalEmailConfigured } from '@/lib/email/transport/transactional'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://overbound.com'
 const ADMIN_LOGS_URL = `${SITE_URL}/dashboard/logs`
@@ -17,7 +18,7 @@ interface AdminDigestOptions {
 }
 
 export async function sendAdminDigest({ lookbackMinutes = 60 }: AdminDigestOptions = {}) {
-  if (!process.env.RESEND_API_KEY) {
+  if (!isTransactionalEmailConfigured()) {
     return 0
   }
 

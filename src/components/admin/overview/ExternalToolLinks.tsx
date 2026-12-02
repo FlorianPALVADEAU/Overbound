@@ -4,7 +4,7 @@ import { Disclosure } from '@/components/ds'
 const TOOLS = [
   { label: 'Google Analytics', href: 'https://analytics.google.com/', icon: BarChart3, description: 'Trafic, conversions et événements GTM.' },
   { label: 'Stripe', href: 'https://dashboard.stripe.com/', icon: CreditCard, description: 'Paiements, litiges, virements.' },
-  { label: 'Resend', href: 'https://resend.com/dashboard', icon: Mail, description: 'Emails transactionnels et délivrabilité.' },
+  { label: 'Amazon SES', href: 'https://eu-north-1.console.aws.amazon.com/ses/home?region=eu-north-1', icon: Mail, description: 'Emails transactionnels et marketing, délivrabilité.' },
   { label: 'Supabase', href: 'https://supabase.com/dashboard', icon: Database, description: 'Base de données, stockage et logs API.' },
   { label: 'Sanity Studio', href: 'https://www.sanity.io/manage', icon: NotebookPen, description: 'Contenus éditoriaux et médias.' },
 ]
@@ -12,7 +12,7 @@ const TOOLS = [
 /** Tools outside the back-office. Folded: they are a last resort, not the landing page. */
 export function ExternalToolLinks() {
   return (
-    <Disclosure title="Outils externes" summary="Analytics, Stripe, Resend, Supabase, Sanity">
+    <Disclosure title="Outils externes" summary="Analytics, Stripe, Amazon SES, Supabase, Sanity">
       <ul className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
         {TOOLS.map(({ label, href, icon: Icon, description }) => (
           <li key={label}>

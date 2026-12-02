@@ -3,9 +3,7 @@
 **For**: Developers implementing email features  
 **Related**: [FDR-0007](../fdr/FDR-0007-email-distribution-and-preferences.md), [ADR-0006](../adr/ADR-0006-marketing-email-ses-supabase-audience.md)
 
-> **2026-10-29 — lire avant le reste.** L'audience marketing vient de Supabase (`resolveAudience()`,
-> `src/lib/email/audience.ts`), l'envoi marketing passe par `runCampaign()` et le transport choisi par
-> `MARKETING_TRANSPORT` (Amazon SES ou Resend). Resend ne sert plus que pour le transactionnel. Les
+> **2026-12-01 — lire avant le reste.** Amazon SES est le seul fournisseur d'envoi. L'audience marketing vient de Supabase (`resolveAudience()`, `src/lib/email/audience.ts`), l'envoi marketing passe par `runCampaign()`. Le transactionnel passe par `sendTransactionalEmail()` (`src/lib/email/transport/transactional.ts`, ADR-0007). Resend n'existe plus dans le code. Les
 > sections « Resend Segments », « Include in Email (Resend Template) » et les requêtes sur `email_logs`
 > ci-dessous décrivent l'ancien chemin ; la section « Envoi marketing (SES + Supabase) » les remplace.
 
@@ -61,16 +59,15 @@
 - `aborted` non nul : deux paquets entiers ont échoué (mauvaise configuration, panne). Corriger, puis relancer.
 - La clé de campagne dérive du contenu : mêmes listes et même contenu égalent une campagne. Pour renvoyer, changer le sujet.
 - Tout mail marketing contient un lien `generateMarketingUnsubscribeUrl({ email, userId })` et les en-têtes `List-Unsubscribe`.
-- Le transactionnel (`src/lib/email.ts`, billets, reçus, `eventOpenings.ts`) reste sur Resend. Ne pas le router vers SES.
+- Le transactionnel (`src/lib/email.ts`, billets, reçus, `eventOpenings.ts`) passe par `sendTransactionalEmail()`, jamais par `runCampaign()`. Il retourne `{ data, error }` sans lever d'exception : toujours tester `error`.
 
 ### Variables d'environnement
 
 | Variable | Rôle |
 |---|---|
-| `MARKETING_TRANSPORT` | `ses` pour SES ; toute autre valeur garde Resend (défaut) |
+| `SES_CONFIGURATION_SET_TRANSACTIONAL` | Facultatif. Configuration Set du transactionnel (métriques, bounces vers SNS) |
 | `AWS_REGION`, `SES_FROM_MARKETING`, `SES_CONFIGURATION_SET` | Requises pour que SES soit configuré ; clés AWS dans Vercel uniquement |
-| `RESEND_API_KEY` | Transactionnel, et marketing si `MARKETING_TRANSPORT` n'est pas `ses` |
-| `EMAIL_CONTACTS_SYNC` | `off` neutralise les appels Resend de contacts, segments et topics |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Clés IAM dédiées à SES |
 
 ### Bounces et plaintes
 

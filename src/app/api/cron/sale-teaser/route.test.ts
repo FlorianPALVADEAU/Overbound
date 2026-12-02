@@ -12,7 +12,7 @@ vi.mock('@/lib/email/audience', () => ({ resolveAudience: resolveAudienceMock })
 vi.mock('@/lib/email/campaign', () => ({ runCampaign: runCampaignMock }))
 vi.mock('@/lib/email/transport', () => ({
   deliverMarketingMail: deliverMock,
-  getMarketingTransportName: () => 'ses',
+  MARKETING_PROVIDER: 'ses',
   isMarketingTransportConfigured: () => true,
 }))
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))

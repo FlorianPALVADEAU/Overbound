@@ -77,16 +77,16 @@ function createFakeAdmin(options: FakeOptions) {
 }
 
 describe('notifyEventOpening', () => {
-  const originalResendKey = process.env.RESEND_API_KEY
+  const originalRegion = process.env.AWS_REGION
 
   beforeEach(() => {
     vi.clearAllMocks()
-    process.env.RESEND_API_KEY = 'test-resend-key'
+    process.env.AWS_REGION = 'eu-north-1'
     sendEventOpeningEmailMock.mockResolvedValue(undefined)
   })
 
   afterEach(() => {
-    process.env.RESEND_API_KEY = originalResendKey
+    process.env.AWS_REGION = originalRegion
   })
 
   it('sends an opening email to every unnotified recipient and marks them notified', async () => {
@@ -108,8 +108,8 @@ describe('notifyEventOpening', () => {
     expect(state.updatedIds.sort()).toEqual(['notif-1', 'notif-2'])
   })
 
-  it('does nothing when RESEND_API_KEY is not configured', async () => {
-    delete process.env.RESEND_API_KEY
+  it('does nothing when AWS_REGION is not configured', async () => {
+    delete process.env.AWS_REGION
 
     await notifyEventOpening('event-1')
 
