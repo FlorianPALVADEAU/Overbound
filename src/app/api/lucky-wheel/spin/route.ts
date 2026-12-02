@@ -13,7 +13,7 @@ import { sendLuckyWheelRewardEmail } from '@/lib/email'
 
 // FDR-0014 §11: fire-and-forget, never blocks the spin response (§18: a
 // failure here must never affect the core conversion loop). No result.error
-// check on the Resend response -- matches the existing convention for every
+// check on the send result -- matches the existing convention for every
 // other transactional sender in src/lib/email.ts (a known gap, tracked at
 // repo level in FDR-0009 §4.2, not something this route should diverge on
 // alone).

@@ -3,12 +3,6 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { randomUUID } from 'crypto'
 import type { NotificationPreferences, UpdateNotificationPreferencesData } from '@/types/NotificationPreferences'
-import {
-  mapSlugsToAudienceIds,
-  syncResendContactTopics,
-  subscribeResendContactToAudiences,
-  unsubscribeResendContactFromAudiences,
-} from '@/lib/email/resendAudiences'
 
 const updatePreferencesSchema = z.object({
   events_announcements: z.boolean().optional(),
@@ -134,60 +128,6 @@ export async function PATCH(request: Request) {
     if (error) {
       console.error('Error updating notification preferences:', error)
       return NextResponse.json({ error: 'Failed to update preferences' }, { status: 500 })
-    }
-
-    // Sync with Resend
-    // Map notification preference fields to list slugs
-    const preferenceToListMapping: Record<string, string> = {
-      events_announcements: 'events-announcements',
-      price_alerts: 'price-alerts',
-      news_blog: 'news-blog',
-      volunteers_opportunities: 'volunteers-opportunities',
-      partner_offers: 'partner-offers',
-    }
-    const allMarketingSlugs = Object.values(preferenceToListMapping)
-
-    if (user.email) {
-      const anyMarketingEnabled =
-        data.events_announcements ||
-        data.price_alerts ||
-        data.news_blog ||
-        data.volunteers_opportunities ||
-        data.partner_offers
-
-      const mapping = mapSlugsToAudienceIds(allMarketingSlugs)
-      if (mapping.missingSlugs.length > 0) {
-        console.warn('[notification-preferences] missing Resend audience mapping', mapping.missingSlugs)
-      }
-
-      if (mapping.audienceIds.length > 0) {
-        if (anyMarketingEnabled) {
-          await subscribeResendContactToAudiences({
-            email: user.email,
-            audienceIds: mapping.audienceIds,
-            properties: {
-              user_id: user.id,
-              source: 'notification_preferences',
-            },
-          })
-        } else {
-          await unsubscribeResendContactFromAudiences({
-            email: user.email,
-            audienceIds: mapping.audienceIds,
-          })
-        }
-      }
-
-      await syncResendContactTopics({
-        email: user.email,
-        preferences: {
-          events_announcements: data.events_announcements,
-          price_alerts: data.price_alerts,
-          news_blog: data.news_blog,
-          volunteers_opportunities: data.volunteers_opportunities,
-          partner_offers: data.partner_offers,
-        },
-      })
     }
 
     return NextResponse.json(data)

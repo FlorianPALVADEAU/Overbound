@@ -8,7 +8,7 @@ import { resolveAudience } from '@/lib/email/audience'
 import { runCampaign, type CampaignRecipient } from '@/lib/email/campaign'
 import {
   deliverMarketingMail,
-  getMarketingTransportName,
+  MARKETING_PROVIDER,
   isMarketingTransportConfigured,
 } from '@/lib/email/transport'
 import { generateMarketingUnsubscribeUrl } from '@/lib/email/unsubscribe'
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
 
   if (!isMarketingTransportConfigured()) {
     return NextResponse.json(
-      { ok: false, error: `marketing transport "${getMarketingTransportName()}" is not configured` },
+      { ok: false, error: 'marketing transport SES is not configured' },
       { status: 500 },
     )
   }
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
 
     const report = await runCampaign({
       campaignKey: teaserCampaignKey(event),
-      provider: getMarketingTransportName(),
+      provider: MARKETING_PROVIDER,
       recipients: audience,
       budgetMs: SEND_BUDGET_MS,
       send: async (recipient) => deliverMarketingMail(await buildMessage(recipient)),

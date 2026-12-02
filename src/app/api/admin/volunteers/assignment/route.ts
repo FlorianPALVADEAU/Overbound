@@ -3,10 +3,11 @@ import { withRequestLogging } from '@/lib/logging/adminRequestLogger'
 import { sendVolunteerAssignment } from '@/lib/email/volunteers'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 import { volunteerAssignmentSchema } from '@/lib/admin/volunteerInput'
+import { isTransactionalEmailConfigured } from '@/lib/email/transport/transactional'
 
 const handlePost = async (request: NextRequest) => {
   try {
-    if (!process.env.RESEND_API_KEY) {
+    if (!isTransactionalEmailConfigured()) {
       return NextResponse.json({ error: 'Email provider non configuré.' }, { status: 503 })
     }
 

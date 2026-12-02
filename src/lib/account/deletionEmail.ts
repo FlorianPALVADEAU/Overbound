@@ -1,20 +1,18 @@
-import { Resend } from 'resend'
 import { COMPANY_INFO } from '@/constants/companyInfo'
+import { sendTransactionalEmail } from '@/lib/email/transport/transactional'
 
 const FROM = 'Overbound <no-reply@overbound-race.com>'
 
 /** Plain-text on purpose: an internal alert and a legal acknowledgement, not marketing. */
 export async function sendDeletionRequestEmails(user: { id: string; email: string }) {
-  const resend = new Resend(process.env.RESEND_API_KEY!)
-
   await Promise.allSettled([
-    resend.emails.send({
+    sendTransactionalEmail({
       from: FROM,
       to: COMPANY_INFO.emails.privacy,
       subject: `Demande de suppression de compte — ${user.email}`,
       text: `Demande d'effacement (RGPD art. 17) reçue.\n\nCompte : ${user.email}\nIdentifiant : ${user.id}\n\nDélai légal de réponse : un mois. La demande est listée dans la table account_deletion_requests (statut pending).`,
     }),
-    resend.emails.send({
+    sendTransactionalEmail({
       from: FROM,
       to: user.email,
       subject: 'Overbound — ta demande de suppression est bien reçue',

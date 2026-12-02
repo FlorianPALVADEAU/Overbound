@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { sendVolunteerRecruitmentEmail, sendVolunteerAssignmentEmail } from '@/lib/email'
 import { getLastEmailLog, recordEmailLog } from '@/lib/email/emailLogs'
 import { firstNameFromUserMetadata } from '@/lib/account/profile'
+import { isTransactionalEmailConfigured } from '@/lib/email/transport/transactional'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://overbound.com'
 
@@ -20,7 +21,7 @@ interface VolunteerEventRecord {
 }
 
 export async function sendVolunteerRecruitmentDigest(options: { lookaheadDays?: number } = {}) {
-  if (!process.env.RESEND_API_KEY) {
+  if (!isTransactionalEmailConfigured()) {
     return 0
   }
 
@@ -114,7 +115,7 @@ export async function sendVolunteerAssignment(params: {
   contactPhone?: string | null
   checkinUrl?: string | null
 }) {
-  if (!process.env.RESEND_API_KEY) {
+  if (!isTransactionalEmailConfigured()) {
     return
   }
 

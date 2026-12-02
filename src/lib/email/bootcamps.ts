@@ -1,8 +1,7 @@
-import { Resend } from 'resend'
 import { renderEmail } from '@/lib/email/render'
 import BootcampRegistrationEmail from '@/emails/BootcampRegistrationEmail'
+import { sendTransactionalEmail } from '@/lib/email/transport/transactional'
 
-const resend = new Resend(process.env.RESEND_API_KEY!)
 const FROM = "Florian d'Overbound <no-reply@overbound-race.com>"
 
 export async function sendBootcampRegistrationEmail(params: {
@@ -23,7 +22,7 @@ export async function sendBootcampRegistrationEmail(params: {
     }),
   )
 
-  return resend.emails.send({
+  return sendTransactionalEmail({
     from: FROM,
     to: params.to,
     subject: `Ta place est confirmée — ${params.bootcampTitle}`,

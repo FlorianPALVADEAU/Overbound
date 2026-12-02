@@ -13,7 +13,7 @@ import {
 import { runCampaign } from '@/lib/email/campaign'
 import {
   deliverMarketingMail,
-  getMarketingTransportName,
+  MARKETING_PROVIDER,
   isMarketingTransportConfigured,
 } from '@/lib/email/transport'
 import { generateMarketingUnsubscribeUrl } from '@/lib/email/unsubscribe'
@@ -142,7 +142,7 @@ async function handlePost(request: NextRequest) {
 
     if (!isMarketingTransportConfigured()) {
       return NextResponse.json(
-        { error: `Transport marketing "${getMarketingTransportName()}" non configuré.` },
+        { error: 'Transport marketing SES non configuré.' },
         { status: 500 },
       )
     }
@@ -211,7 +211,7 @@ async function handlePost(request: NextRequest) {
 
     const report = await runCampaign({
       campaignKey: CAMPAIGN_KEY,
-      provider: getMarketingTransportName(),
+      provider: MARKETING_PROVIDER,
       recipients,
       send: async (recipient) => deliverMarketingMail(await buildOpeningMessage(recipient)),
     })

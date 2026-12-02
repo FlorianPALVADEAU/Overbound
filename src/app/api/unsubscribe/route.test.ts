@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   supabaseAdmin: vi.fn(),
   createClient: vi.fn(),
   validateToken: vi.fn(),
-  unsubscribeResend: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -13,11 +12,6 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
 }))
 vi.mock('@/lib/email/unsubscribe', () => ({ validateUnsubscribeToken: mocks.validateToken }))
-vi.mock('@/lib/email/resendAudiences', () => ({
-  DEFAULT_MARKETING_LIST_SLUGS: ['events-announcements'],
-  mapSlugsToAudienceIds: () => ({ resolved: [], audienceIds: [], missingSlugs: [] }),
-  unsubscribeResendContactFromAudiences: mocks.unsubscribeResend,
-}))
 
 import { GET, POST } from './route'
 

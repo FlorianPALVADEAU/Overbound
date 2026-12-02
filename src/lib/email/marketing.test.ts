@@ -55,11 +55,12 @@ const noPreferencesAdmin = () => ({
 const sentOk = { ok: true, messageId: 'm-1' }
 
 describe('email/marketing', () => {
-  const originalResendKey = process.env.RESEND_API_KEY
 
   beforeEach(() => {
     vi.clearAllMocks()
-    process.env.RESEND_API_KEY = 'test-resend-key'
+    vi.stubEnv('AWS_REGION', 'eu-north-1')
+    vi.stubEnv('SES_FROM_MARKETING', 'Overbound <news@email.overbound-race.com>')
+    vi.stubEnv('SES_CONFIGURATION_SET', 'overbound-marketing')
     ledgerMock.loadFinished.mockResolvedValue(new Set())
     ledgerMock.record.mockResolvedValue({ ok: true })
     filterSuppressedMock.mockImplementation(async (recipients: unknown[]) => recipients)
@@ -69,7 +70,7 @@ describe('email/marketing', () => {
   })
 
   afterEach(() => {
-    process.env.RESEND_API_KEY = originalResendKey
+    vi.unstubAllEnvs()
   })
 
   describe('dispatchPriceChangeReminder', () => {

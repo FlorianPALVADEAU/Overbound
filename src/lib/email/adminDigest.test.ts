@@ -62,18 +62,18 @@ function createFakeAdmin(options: FakeOptions) {
 }
 
 describe('sendAdminDigest', () => {
-  const originalResendKey = process.env.RESEND_API_KEY
+  const originalRegion = process.env.AWS_REGION
 
   beforeEach(() => {
     vi.clearAllMocks()
-    process.env.RESEND_API_KEY = 'test-resend-key'
+    process.env.AWS_REGION = 'eu-north-1'
     getLastEmailLogMock.mockResolvedValue(null)
     recordEmailLogMock.mockResolvedValue(undefined)
     sendAdminDigestEmailMock.mockResolvedValue(undefined)
   })
 
   afterEach(() => {
-    process.env.RESEND_API_KEY = originalResendKey
+    process.env.AWS_REGION = originalRegion
   })
 
   it('sends the digest to every admin recipient with aggregated action/error counts', async () => {
@@ -103,8 +103,8 @@ describe('sendAdminDigest', () => {
     )
   })
 
-  it('returns 0 without querying anything when RESEND_API_KEY is missing', async () => {
-    delete process.env.RESEND_API_KEY
+  it('returns 0 without querying anything when AWS_REGION is missing', async () => {
+    delete process.env.AWS_REGION
 
     const count = await sendAdminDigest()
 

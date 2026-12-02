@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { sendAmbassadorCodeAssignedEmail, sendAmbassadorWelcomeEmail } from '@/lib/ambassadors/email'
 import { z } from 'zod'
-import { deleteResendContactByEmail } from '@/lib/email/resendAudiences'
 import { withRequestLogging } from '@/lib/logging/adminRequestLogger'
 import { requireAdminOrganization } from '@/lib/auth/requireAdminOrganization'
 
@@ -234,21 +233,6 @@ async function handleDelete(
 
     if (auth.user.id === id) {
       return NextResponse.json({ error: 'Impossible de supprimer votre propre compte.' }, { status: 400 })
-    }
-
-    const { data: targetAuthUser, error: targetAuthUserError } = await admin.auth.admin.getUserById(id)
-    if (targetAuthUserError) {
-      throw targetAuthUserError
-    }
-
-    const targetEmail = targetAuthUser.user?.email?.trim().toLowerCase() || null
-    if (targetEmail) {
-      try {
-        await deleteResendContactByEmail(targetEmail)
-      } catch (resendError) {
-        // The Resend contact is a projection: a failure must not block the account deletion.
-        console.error('[admin users] resend contact cleanup failed', resendError)
-      }
     }
 
     const { error: authError } = await admin.auth.admin.deleteUser(id)

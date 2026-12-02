@@ -7,6 +7,7 @@ import { sendCheckoutReminders } from '@/lib/email/checkoutReminders'
 import { sendAdminDigest } from '@/lib/email/adminDigest'
 import { sendVolunteerRecruitmentDigest } from '@/lib/email/volunteers'
 import { formatProfileName } from '@/lib/account/profile'
+import { isTransactionalEmailConfigured } from '@/lib/email/transport/transactional'
 
 export const runtime = 'nodejs'
 
@@ -35,8 +36,8 @@ export async function GET(request: NextRequest) {
   if (!secret || secret !== process.env.CRON_SECRET) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 })
   }
-  if (!process.env.RESEND_API_KEY) {
-    return NextResponse.json({ ok: false, reason: 'resend_disabled' })
+  if (!isTransactionalEmailConfigured()) {
+    return NextResponse.json({ ok: false, reason: 'email_disabled' })
   }
 
   const admin = supabaseAdmin()

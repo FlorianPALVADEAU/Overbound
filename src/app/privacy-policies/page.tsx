@@ -75,7 +75,7 @@ const paragraphs = {
   destinataires: [
     'Personnel habilité d’Overbound (équipes opérationnelles, support, marketing, finance) soumis à une clause de confidentialité.',
     'Organisateurs partenaires et prestataires logistiques (sécurité, chronométrage, bénévoles) pour les besoins de l’événement.',
-    'Sous-traitants techniques : Vercel (hébergement), Supabase (base de données), Stripe et Klarna Bank AB, Suède (paiement), Resend (emails transactionnels), Sanity (CMS), Google Analytics et Google Tag Manager (mesure d’audience, avec consentement), Meta (mesure publicitaire, avec consentement), Sentry (suivi des erreurs).',
+    'Sous-traitants techniques : Vercel (hébergement), Supabase (base de données), Stripe et Klarna Bank AB, Suède (paiement), Amazon Web Services, région Stockholm (envoi des emails), Sanity (CMS), Google Analytics et Google Tag Manager (mesure d’audience, avec consentement), Meta (mesure publicitaire, avec consentement), Sentry (suivi des erreurs).',
     'Autorités administratives ou judiciaires lorsqu’une obligation légale l’impose (réquisitions, enquêtes, lutte contre la fraude).',
     "Sponsors et partenaires commerciaux dans le cadre d'opérations marketing, uniquement si l’utilisateur a donné son consentement explicite.",
   ],
@@ -107,7 +107,7 @@ const paragraphs = {
     'En cas de violation de données, notification à la CNIL dans les 72 heures et information des personnes concernées lorsque le risque est élevé (articles 33 et 34 du RGPD).',
   ],
   transferts: [
-    "Certains sous-traitants (Stripe Payments Europe Limited, Vercel Inc., Resend Technologies, LLC, Google) sont situés hors de l’UE (États-Unis). Les transferts sont encadrés par des clauses contractuelles types (CCT) approuvées par la Commission européenne et, le cas échéant, des mesures complémentaires (chiffrement, pseudonymisation).",
+    "Certains sous-traitants (Stripe Payments Europe Limited, Vercel Inc., Amazon Web Services, Google) sont situés hors de l’UE (États-Unis). Les transferts sont encadrés par des clauses contractuelles types (CCT) approuvées par la Commission européenne et, le cas échéant, des mesures complémentaires (chiffrement, pseudonymisation).",
     'Overbound vérifie régulièrement les certifications et engagements de ses prestataires (Privacy Shield remplacé par le Data Privacy Framework).',
   ],
   mineurs: [

@@ -273,7 +273,6 @@ Trois types utilisés :
 - `width` explicite en attribut HTML ET en style inline
 - Pour les images de contenu : `object-fit:cover; object-position:center`
 - URLs des images : domaine `https://overbound-race.com/` ou `https://www.overbound-race.com/` (inconsistance dans les exemples — à harmoniser avec le `www.`)
-- Images Resend uploadées : `https://resend-attachments.s3.amazonaws.com/...`
 - Preload des images hero dans le `<head>` avec `<link rel="preload" as="image" href="..." />`
 
 ---
@@ -298,8 +297,8 @@ Trois types utilisés :
 </tr>
 ```
 
-- `{{{RESEND_UNSUBSCRIBE_URL}}}` : variable triple accolades Resend — **ne jamais omettre** dans un email envoyé par Resend (diffusions Resend, modèles Resend).
-- **Email marketing envoyé par Amazon SES (ADR-0006)** : la variable Resend n'est pas résolue. Le lien de désinscription est généré par `generateMarketingUnsubscribeUrl({ email, userId })` et passé au modèle (voir `EventOpeningEmail`, prop `unsubscribeUrl`). Le lien reste obligatoire, avec le texte « Se désinscrire ».
+- `{{{RESEND_UNSUBSCRIBE_URL}}}` : **obsolète** (Resend n'est plus utilisé, ADR-0007). Les modèles des exemples `emails/examples/` la contiennent encore : la remplacer avant tout envoi.
+- **Email marketing envoyé par Amazon SES (ADR-0006)** : aucune variable de fournisseur n'est résolue. Le lien de désinscription est généré par `generateMarketingUnsubscribeUrl({ email, userId })` et passé au modèle (voir `EventOpeningEmail`, prop `unsubscribeUrl`). Le lien reste obligatoire, avec le texte « Se désinscrire ».
 - Contact email : `contact@overbound-race.com`
 - Nom de marque : `Overbound` (sans accent)
 - Infos événement : date + lieu toujours présents si l'email concerne l'Ultra Arena 2026
@@ -323,9 +322,9 @@ Classes `.pad` et `.container` à appliquer sur les `<td>` correspondantes pour 
 
 ---
 
-## Personnalisation / variables (Resend)
+## Personnalisation / variables (historique Resend)
 
-Syntaxe Handlebars de Resend :
+Obsolète depuis ADR-0007 : les emails sont rendus par React Email (`src/emails/`) avec des props, plus de Handlebars. Syntaxe historique des exemples :
 - Variable simple : `{{ contact.first_name }}`
 - Variable avec valeur par défaut : `{{{ contact.first_name | membre de la tribu }}}` (triple accolades = non-escaped)
 - Unsubscribe : `{{{RESEND_UNSUBSCRIBE_URL}}}` — toujours triple accolades
@@ -345,7 +344,7 @@ Observé dans `ultra-arena-experience.html`, absent des autres — à utiliser q
 
 - Ne pas utiliser `<div>` pour la mise en page principale (flexbox/grid non supportés dans Outlook et iOS Mail)
 - Ne pas utiliser `margin` pour centrer des éléments (utiliser `align="center"` sur les `<td>` et `margin:0 auto` sur les `<table>` internes)
-- Ne pas omettre le lien `{{{RESEND_UNSUBSCRIBE_URL}}}` dans le footer
+- Ne pas omettre le lien de désinscription dans le footer d'un email marketing
 - Ne pas utiliser de polices Google Fonts sans fallback Arial/Helvetica (elles ne s'affichent pas dans Outlook)
 - Ne pas utiliser CSS grid ou flexbox — tout en tables
 - Ne pas mettre `margin` ou `padding` directement sur les `<table>` (mettre sur les `<td>` uniquement)

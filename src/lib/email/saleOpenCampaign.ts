@@ -8,7 +8,7 @@ import { renderEmail } from '@/lib/email/render'
 import { getEmailAssetsBaseUrl } from '@/lib/email/config'
 import { resolveAudience } from '@/lib/email/audience'
 import { runCampaign, type CampaignRecipient, type CampaignReport } from '@/lib/email/campaign'
-import { deliverMarketingMail, getMarketingTransportName } from '@/lib/email/transport'
+import { deliverMarketingMail, MARKETING_PROVIDER } from '@/lib/email/transport'
 import { generateMarketingUnsubscribeUrl } from '@/lib/email/unsubscribe'
 import {
   buildSaleOpenContent,
@@ -106,7 +106,7 @@ export async function sendSaleOpenCampaign(
   const content = await buildSaleOpenMailContent(event, now)
   return runCampaign({
     campaignKey: saleOpenCampaignKey(event),
-    provider: getMarketingTransportName(),
+    provider: MARKETING_PROVIDER,
     recipients: audience.recipients,
     budgetMs: SALE_OPEN_SEND_BUDGET_MS,
     send: async (recipient) => deliverMarketingMail(await buildMessage(content, recipient)),

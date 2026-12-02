@@ -9,7 +9,6 @@ const {
   notifyAmbassadorRewardsForOrderMock,
   sendAdminPushNotificationMock,
   sendMetaCapiEventMock,
-  markResendContactAsRegisteredMock,
   qrCodeToDataURLMock,
   captureExceptionMock,
 } = vi.hoisted(() => ({
@@ -22,7 +21,6 @@ const {
   notifyAmbassadorRewardsForOrderMock: vi.fn(),
   sendAdminPushNotificationMock: vi.fn(),
   sendMetaCapiEventMock: vi.fn(),
-  markResendContactAsRegisteredMock: vi.fn(),
   qrCodeToDataURLMock: vi.fn(),
 }))
 
@@ -54,9 +52,6 @@ vi.mock('@/lib/analytics/metaCapi', () => ({
   sendMetaCapiEvent: sendMetaCapiEventMock,
 }))
 
-vi.mock('@/lib/email/resendAudiences', () => ({
-  markResendContactAsRegistered: markResendContactAsRegisteredMock,
-}))
 
 vi.mock('qrcode', () => ({
   toDataURL: qrCodeToDataURLMock,
@@ -311,7 +306,6 @@ describe('POST /api/registrations/create', () => {
     qrCodeToDataURLMock.mockResolvedValue('data:image/png;base64,qr')
     sendMetaCapiEventMock.mockResolvedValue(undefined)
     sendAdminPushNotificationMock.mockResolvedValue(undefined)
-    markResendContactAsRegisteredMock.mockResolvedValue(undefined)
     notifyAmbassadorRewardsForOrderMock.mockResolvedValue(undefined)
   })
 
@@ -662,7 +656,7 @@ describe('POST /api/registrations/create', () => {
       })
     })
 
-    it('reports to Sentry when Resend refuses the minor ticket, instead of losing it silently', async () => {
+    it('reports to Sentry when SES refuses the minor ticket, instead of losing it silently', async () => {
       mockAuthedUser('user-1')
       sendTicketEmailMock.mockResolvedValueOnce({ data: null, error: { name: 'validation_error', message: 'Invalid to address' } })
       supabaseAdminMock.mockReturnValue(

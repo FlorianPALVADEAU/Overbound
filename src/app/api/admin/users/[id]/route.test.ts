@@ -12,7 +12,6 @@ vi.mock('@/lib/ambassadors/email', () => ({
   sendAmbassadorWelcomeEmail: vi.fn().mockResolvedValue(undefined),
   sendAmbassadorCodeAssignedEmail: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/email/resendAudiences', () => ({ deleteResendContactByEmail: vi.fn().mockResolvedValue(undefined) }))
 
 import { PATCH } from './route'
 

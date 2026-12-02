@@ -105,7 +105,7 @@ export interface ListSubscriptionWithUser extends ListSubscription {
   }
 }
 
-/** Abonné retourné par l'interface d'administration (également compatible Resend). */
+/** Abonné retourné par l'interface d'administration. */
 export interface DistributionListSubscriber {
   id: string
   user_id: string | null

@@ -5,8 +5,6 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   supabaseAdmin: vi.fn(),
   sendConfirmation: vi.fn(),
-  subscribeResend: vi.fn(),
-  markUnregistered: vi.fn(),
 }))
 
 vi.mock('@/lib/rateLimit', () => ({
@@ -18,11 +16,6 @@ vi.mock('@/lib/supabase/server', () => ({
   supabaseAdmin: mocks.supabaseAdmin,
 }))
 vi.mock('@/lib/email', () => ({ sendPopupSubscribeConfirmationEmail: mocks.sendConfirmation }))
-vi.mock('@/lib/email/resendAudiences', () => ({
-  mapSlugsToAudienceIds: () => ({ resolved: [], audienceIds: [], missingSlugs: ['events-announcements'] }),
-  subscribeResendContactToAudiences: mocks.subscribeResend,
-  markResendContactAsUnregistered: mocks.markUnregistered,
-}))
 
 import { POST } from './route'
 
@@ -71,7 +64,7 @@ describe('POST /api/promotions/popup-subscribe', () => {
     })
   })
 
-  it('stores the subscription in Supabase when no Resend audience is configured', async () => {
+  it('stores the subscription in Supabase and confirms by email', async () => {
     const response = await POST(request())
 
     expect(response.status).toBe(201)
@@ -79,15 +72,6 @@ describe('POST /api/promotions/popup-subscribe', () => {
       expect.objectContaining({ list_id: 'list-1', user_id: null, email: 'new@example.com', subscribed: true }),
     ])
     expect(mocks.sendConfirmation).toHaveBeenCalledTimes(1)
-  })
-
-  it('still confirms the subscription when the Resend projection fails', async () => {
-    mocks.markUnregistered.mockRejectedValue(new Error('resend down'))
-
-    const response = await POST(request())
-
-    expect(response.status).toBe(201)
-    expect(insertHandle.insert).toHaveBeenCalledTimes(1)
   })
 
   it('subscribes only to the lists the popup promises, never partners or volunteers', async () => {

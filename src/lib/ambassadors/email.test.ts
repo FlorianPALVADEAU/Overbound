@@ -4,10 +4,8 @@ const { sendMock } = vi.hoisted(() => ({
   sendMock: vi.fn(),
 }))
 
-vi.mock('resend', () => ({
-  Resend: class {
-    emails = { send: sendMock }
-  },
+vi.mock('@/lib/email/transport/transactional', () => ({
+  sendTransactionalEmail: sendMock,
 }))
 
 import {
@@ -46,8 +44,8 @@ describe('ambassadors/email', () => {
       expect(call.html).toContain('Dossard OPEN offert')
     })
 
-    it('propagates the error when Resend fails to send', async () => {
-      sendMock.mockRejectedValueOnce(new Error('Resend API error'))
+    it('propagates the error when the send fails', async () => {
+      sendMock.mockRejectedValueOnce(new Error('SES API error'))
 
       await expect(
         sendAmbassadorRewardEarnedEmail({
@@ -56,7 +54,7 @@ describe('ambassadors/email', () => {
           ambassadorCode: null,
           rewards: [{ reward_level: 1, reward_name: 'Badge ambassadeur' }],
         }),
-      ).rejects.toThrow('Resend API error')
+      ).rejects.toThrow('SES API error')
     })
   })
 
@@ -79,7 +77,7 @@ describe('ambassadors/email', () => {
       expect(call.html).toContain('Réclamée')
     })
 
-    it('propagates the error when Resend fails to send', async () => {
+    it('propagates the error when the send fails', async () => {
       sendMock.mockRejectedValueOnce(new Error('network error'))
 
       await expect(
@@ -129,7 +127,7 @@ describe('ambassadors/email', () => {
       expect(call.html).toContain('Damien')
     })
 
-    it('propagates the error when Resend fails to send', async () => {
+    it('propagates the error when the send fails', async () => {
       sendMock.mockRejectedValueOnce(new Error('boom'))
 
       await expect(

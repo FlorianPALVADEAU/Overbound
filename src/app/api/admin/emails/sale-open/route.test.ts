@@ -15,7 +15,7 @@ vi.mock('@/lib/logging/adminRequestLogger', () => ({ withRequestLogging: (handle
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))
 vi.mock('@/lib/email/campaignLedger', () => ({ supabaseCampaignLedger: { loadFinished: mocks.loadFinished } }))
 vi.mock('@/lib/email/transport', () => ({
-  getMarketingTransportName: () => 'ses',
+  MARKETING_PROVIDER: 'ses',
   isMarketingTransportConfigured: () => true,
 }))
 vi.mock('@/lib/email/saleOpenCampaign', () => ({

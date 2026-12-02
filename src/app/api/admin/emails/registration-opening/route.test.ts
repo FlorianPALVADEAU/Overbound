@@ -21,7 +21,7 @@ vi.mock('@/lib/email/campaign', () => ({ runCampaign: mocks.runCampaign }))
 vi.mock('@/lib/email/transport', () => ({
   deliverMarketingMail: mocks.deliver,
   isMarketingTransportConfigured: mocks.configured,
-  getMarketingTransportName: () => 'ses',
+  MARKETING_PROVIDER: 'ses',
 }))
 vi.mock('@/lib/email/render', () => ({ renderEmail: mocks.renderEmail }))
 vi.mock('@/lib/email/unsubscribe', () => ({

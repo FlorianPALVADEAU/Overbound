@@ -1,5 +1,6 @@
 import { sendOnboardingEmail, sendProfileCompletionReminderEmail } from '@/lib/email'
 import { getLastEmailLog, recordEmailLog } from '@/lib/email/emailLogs'
+import { isTransactionalEmailConfigured } from '@/lib/email/transport/transactional'
 
 interface ProfileSnapshot {
   first_name?: string | null
@@ -30,7 +31,7 @@ const PROFILE_REMINDER_COOLDOWN_DAYS = 7
 const ms = (days: number) => days * 24 * 60 * 60 * 1000
 
 export async function processAccountEngagementEmails(context: EngagementContext) {
-  if (!process.env.RESEND_API_KEY) {
+  if (!isTransactionalEmailConfigured()) {
     return
   }
 

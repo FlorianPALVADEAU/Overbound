@@ -6,7 +6,7 @@ export interface SesConfig {
   configurationSet: string
 }
 
-interface SesSender {
+export interface SesSender {
   send: (command: SendEmailCommand) => Promise<{ MessageId?: string }>
 }
 
@@ -29,7 +29,7 @@ const TRANSIENT_ERROR_NAMES = new Set([
 
 let cachedClient: SESv2Client | null = null
 
-function getClient(): SESv2Client {
+export function getSesClient(): SESv2Client {
   cachedClient ??= new SESv2Client({ region: process.env.AWS_REGION })
   return cachedClient
 }
@@ -66,8 +66,7 @@ function failure(kind: SendFailure['kind'], code: string, message: string): Send
 }
 
 /**
- * Sends one marketing email through Amazon SES. Marketing only: transactional
- * email stays on Resend. Expected failures are returned, never thrown.
+ * Sends one marketing email through Amazon SES. Expected failures are returned, never thrown.
  */
 export async function sendMarketingEmail(
   message: MarketingEmailMessage,
@@ -103,7 +102,7 @@ export async function sendMarketingEmail(
   })
 
   try {
-    const response = await (deps.client ?? getClient()).send(command)
+    const response = await (deps.client ?? getSesClient()).send(command)
     return { ok: true, messageId: response.MessageId ?? '' }
   } catch (error) {
     return { ok: false, error: classifySesError(error) }

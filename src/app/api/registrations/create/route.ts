@@ -33,7 +33,6 @@ import { assignBibNumber, BibCapacityExhaustedError, getBibRange, type RaceForma
 import { sendAdminPushNotification } from '@/lib/push'
 import { sendMetaCapiEvent } from '@/lib/analytics/metaCapi'
 import { isTshirtSize } from '@/lib/tshirtOffer'
-import { markResendContactAsRegistered } from '@/lib/email/resendAudiences'
 import type { EventPriceTier } from '@/types/EventPriceTier'
 import { validateUpsellQuantities } from '@/lib/upsells/quantity'
 import { buildReceiptBreakdown } from '@/lib/email/receiptBreakdown'
@@ -893,7 +892,7 @@ export async function POST(request: NextRequest) {
           timeZone: 'Europe/Paris',
         })
 
-        // Resend reports a refused send in `error` without throwing: turn it into an exception so it is reported.
+        // A refused send comes back in `error` without throwing: turn it into an exception so it is reported.
         const sent = await sendTicketEmail({
           to: registration.email ?? '',
           participantName: participantName || registration.email || '',
@@ -1084,40 +1083,12 @@ export async function POST(request: NextRequest) {
       }),
     ]
 
-    const resendSyncTask = (async () => {
-      try {
-        const seenEmails = new Set<string>()
-
-        await Promise.allSettled(
-          createdRegistrations.map(async ({ registration, participantName }) => {
-            const email = String(registration.email ?? '').trim().toLowerCase()
-            if (!email || seenEmails.has(email)) return
-            seenEmails.add(email)
-
-            const participantNames = splitFullName(participantName)
-            await markResendContactAsRegistered({
-              email,
-              firstName: participantNames.firstName,
-              lastName: participantNames.lastName,
-              properties: {
-                source: 'registration-create',
-                event_id: eventId,
-              },
-            })
-          }),
-        )
-      } catch (resendSyncError) {
-        console.error('[registration-create] resend segment sync failed', resendSyncError)
-      }
-    })()
-
     await Promise.allSettled([
       ...ticketEmailTasks,
       receiptEmailTask,
       pushNotificationTask,
       ambassadorRewardsTask,
       ...metaCapiTasks,
-      resendSyncTask,
     ])
 
     console.log('Inscriptions créées avec succès:', {
