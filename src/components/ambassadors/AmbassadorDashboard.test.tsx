@@ -37,7 +37,18 @@ describe('AmbassadorDashboard', () => {
     expect(screen.getByText('Prochain palier')).toBeTruthy()
     expect(screen.getAllByText('Badge Ambassadeur').length).toBeGreaterThan(0)
     expect(screen.getByText(/encore 1 point/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Amis' }))
     expect(screen.getByText(/aucune inscription avec ton code/i)).toBeTruthy()
+  })
+
+  it('shows one tab at a time and keeps the others out of the page', () => {
+    render(<AmbassadorDashboard data={baseData} adminView />)
+
+    expect(screen.getByRole('button', { name: 'Accueil' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByText(/aucune inscription avec ton code/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Paliers' }))
+    expect(screen.getByRole('button', { name: 'Paliers' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByText('Prochain palier')).toBeNull()
   })
 
   it('shows the claim button for an earned reward and the rank to beat', () => {
@@ -72,9 +83,10 @@ describe('AmbassadorDashboard', () => {
     render(<AmbassadorDashboard profile={{ first_name: 'Ada', last_name: 'Lovelace' }} data={data} adminView />)
 
     expect(screen.getByRole('button', { name: 'Réclamer' })).toBeTruthy()
-    expect(screen.getByText(/pour passer devant alan t\. : encore 7 points/i)).toBeTruthy()
     expect(screen.getByText('2e au classement')).toBeTruthy()
     expect(screen.getByText(/à réclamer avant le 31 décembre 2027/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Amis' }))
+    expect(screen.getByText(/pour passer devant alan t\. : encore 7 points/i)).toBeTruthy()
   })
 
   it('lists the previous edition as read only history', () => {
@@ -88,6 +100,7 @@ describe('AmbassadorDashboard', () => {
     }
     render(<AmbassadorDashboard data={data} adminView />)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Paliers' }))
     expect(screen.getByText('Édition 2026')).toBeTruthy()
     fireEvent.click(screen.getByText('Édition 2026'))
     expect(screen.getAllByText('Dossard Open offert').length).toBeGreaterThan(0)

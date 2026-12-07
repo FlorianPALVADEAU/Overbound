@@ -137,6 +137,43 @@ Logique pure et testée : `src/lib/admin/ambassadors/` (`sheetLadder`, `rewardCo
 
 ---
 
+## Voie Créateur
+
+Décision et motifs : [FDR-0006](../fdr/FDR-0006-ambassador-program-points-and-rewards.md), amendement 2026-12-07. Migration : `supabase/migrations/20261207120000_ambassador_creator_track.sql`, à **appliquer manuellement après relecture et avant le déploiement du code** (sinon les routes échouent). Retour arrière : supprimer les cinq tables, elles sont additives.
+
+La voie Ventes n'est pas modifiée. La voie Créateur est une seconde échelle, avec sa propre monnaie (points créateur), qui ne se mélange jamais aux points Ventes.
+
+### Fonctionnement
+
+1. L'ambassadeur soumet un contenu (lien) ou un relais (nom du contact d'un club ou d'une entreprise).
+2. L'équipe valide à la main : 0 à 3 points, motif obligatoire, sur l'effet réel et jamais sur les vues. Refus possible. Un bonus manuel est possible.
+3. Chaque ligne du ledger recalcule le total ; les récompenses justifiées sont créées (`listCreatorEarnedTargets`), avec `expires_at` = `ends_at` de la saison.
+4. À la réclamation d'une récompense de type remise, un code est généré, par ambassadeur, avec expiration. Ce n'est **pas** un code ambassadeur : ne jamais le lier à `ambassadors.promotional_code_id` ni à `ambassador_promotional_codes`.
+
+Échelle 2027 : 2 patch, 4 code -30 % 24 h, 6 T-shirt, 9 code -50 %, 12 dossard Open, puis une récompense tous les 8 points. Les points ne sont pas échangeables contre de l'argent.
+
+### Tables
+
+| Table | Rôle |
+|---|---|
+| `ambassador_creator_levels` | Échelle, versionnée par `effective_year` (`discount_percent`, `code_valid_hours` pour les remises) |
+| `ambassador_creator_program_rules` | Récompense récurrente au-dessus du sommet (base 12, intervalle 8) |
+| `ambassador_creator_submissions` | Soumissions (`content` ou `relay`), statut, points, motif. Un lien normalisé est unique par ambassadeur |
+| `ambassador_creator_points` | Ledger append-only (trigger qui refuse update et delete), `idempotency_key` unique, une soumission n'est payée qu'une fois |
+| `ambassador_creator_rewards` | Récompenses gagnées, réclamées, remises, annulées ; `promo_code_id` pour les remises |
+
+RLS activée, écritures réservées à `service_role`. `creator_total_points(ambassador_id, year)` donne le total d'une saison.
+
+### Code
+
+Dossier `src/lib/ambassadors/creator/` : `types.ts`, `schemas.ts` (Zod : soumission, décision, bonus), `program.ts` (fonctions pures : prochain palier, niveau courant, récompenses récurrentes), `normalizeUrl.ts` (anti-doublon), `apiTypes.ts` (contrat partagé routes et navigateur, avec la liste des routes ambassadeur et admin).
+
+### À ne pas faire
+
+- Ne pas écrire dans `ambassador_points_*` ni toucher `ambassador_sync_points` depuis cette voie.
+- Ne pas modifier ni supprimer une ligne de `ambassador_creator_points` : corriger par une nouvelle ligne.
+- Ne pas accorder de points sur les vues.
+
 ## Tests
 
 - Vitest : `src/lib/ambassadors/**/*.test.ts` (paliers, objectif, échelle, classement, filleuls, réclamation, relance, notifications), `src/lib/attribution/referral.test.ts`, `src/lib/orderPricing/mappers.test.ts`, `src/app/api/promotions/validate/route.test.ts`.

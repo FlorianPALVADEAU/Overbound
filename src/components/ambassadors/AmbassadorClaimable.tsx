@@ -26,10 +26,10 @@ export function AmbassadorClaimable({ rewards, claimingLevel, error, success, on
               {rewards.map((reward) => {
                 const Icon = REWARD_KIND_META[reward.kind].icon
                 return (
-                  <li key={reward.id} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <li key={reward.id} className="flex items-center gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/15">
-                        <Icon className="size-6 text-primary" />
+                      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15">
+                        <Icon className="size-5 text-primary" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{reward.reward_name}</p>
@@ -38,7 +38,7 @@ export function AmbassadorClaimable({ rewards, claimingLevel, error, success, on
                         ) : null}
                       </div>
                     </div>
-                    <Button size="cta" className="w-full shrink-0 px-6 sm:w-auto" disabled={claimingLevel !== null} onClick={() => onClaim(reward.reward_level)}>
+                    <Button size="cta" className="shrink-0 px-4 sm:px-6" disabled={claimingLevel !== null} onClick={() => onClaim(reward.reward_level)}>
                       {claimingLevel === reward.reward_level ? 'Envoi en cours…' : 'Réclamer'}
                     </Button>
                   </li>

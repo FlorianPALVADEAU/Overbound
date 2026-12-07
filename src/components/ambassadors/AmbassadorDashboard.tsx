@@ -20,6 +20,11 @@ import { AmbassadorLeaderboard } from '@/components/ambassadors/AmbassadorLeader
 import { AmbassadorActivity } from '@/components/ambassadors/AmbassadorActivity'
 import { AmbassadorPreviousEdition } from '@/components/ambassadors/AmbassadorPreviousEdition'
 import { AmbassadorRules } from '@/components/ambassadors/AmbassadorRules'
+import { AmbassadorTabs, type AmbassadorTabId } from '@/components/ambassadors/AmbassadorTabs'
+import { AmbassadorCreatorSection } from '@/components/ambassadors/creator/AmbassadorCreatorSection'
+import { CreatorSummaryCard } from '@/components/ambassadors/creator/CreatorSummaryCard'
+import { useCreatorDashboard } from '@/hooks/ambassadors/useCreatorDashboard'
+import type { CreatorDashboardResponse } from '@/lib/ambassadors/creator/apiTypes'
 import type { ProfileName } from '@/lib/account/profile'
 
 interface AmbassadorDashboardProps {
@@ -29,18 +34,22 @@ interface AmbassadorDashboardProps {
   data: AmbassadorDashboardData
   /** An admin looking at someone else's dashboard: nothing is stored in the browser. */
   adminView?: boolean
+  /** Fixed creator data (design page); without it the creator section loads its own. */
+  creatorData?: CreatorDashboardResponse | null
   onRewardClaimed?: () => void | Promise<void>
 }
-
-const NEAR_POINTS = 2
 
 const firstNameOf = (profile?: ProfileName | null, email?: string | null) =>
   profile?.first_name?.trim() || email?.split('@')[0] || 'Ambassadeur'
 
-export function AmbassadorDashboard({ profile, email, avatarUrl, data, adminView = false, onRewardClaimed }: AmbassadorDashboardProps) {
+export function AmbassadorDashboard({ profile, email, avatarUrl, data, adminView = false, creatorData, onRewardClaimed }: AmbassadorDashboardProps) {
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
+  const [tab, setTab] = useState<AmbassadorTabId>('home')
   const { claimingLevel, actionError, actionSuccess, handleClaimReward } = useClaimAmbassadorReward(onRewardClaimed)
+  // Admin view without fixed data shows no creator track: nothing is fetched for someone else.
+  const creatorHidden = adminView && !creatorData
+  const creator = useCreatorDashboard(creatorData, !creatorHidden)
   const pointsSinceLastVisit = usePointsSinceLastVisit(data.total_points, !adminView)
 
   const goal = buildGoal(data.program, data.total_points)
@@ -48,9 +57,6 @@ export function AmbassadorDashboard({ profile, email, avatarUrl, data, adminView
   const bonus = buildBonusSummary(data.program, data.total_points)
   const claimable = getClaimableRewards(data.rewards)
   const rank = data.leaderboard.current_user_rank
-  // Ladder and ranking fold on phones; they open by themselves when a reward or a rival is within two points.
-  const rewardIsClose = goal !== null && goal.pointsRemaining <= NEAR_POINTS
-  const rivalIsClose = data.leaderboard.chase !== null && data.leaderboard.chase.points_to_pass <= NEAR_POINTS
 
   const handleCopy = async () => {
     if (!data.code) return
@@ -81,55 +87,84 @@ export function AmbassadorDashboard({ profile, email, avatarUrl, data, adminView
     await handleCopy()
   }
 
+  const changeTab = (next: AmbassadorTabId) => {
+    setTab(next)
+    window.scrollTo({ top: 0 })
+  }
+
   return (
-    <main className="min-h-screen bg-background">
-      <Container size="page" className="space-y-4 py-6 sm:space-y-6 sm:py-8">
-        <header className="space-y-3">
-          <div className="min-w-0">
+    <main className="min-h-screen bg-background pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-16">
+      <Container size="page" className="pt-4 sm:pt-8">
+        <header className="flex items-start justify-between gap-3 pb-2 sm:pb-6">
+          <div className="min-w-0 space-y-1">
             <Eyebrow>Espace ambassadeur</Eyebrow>
-            <h1 className={cn(DISPLAY_TITLE, 'mt-2 text-display-md')}>Salut {firstNameOf(profile, email)}</h1>
+            <h1 className={cn(DISPLAY_TITLE, 'text-display-md')}>Salut {firstNameOf(profile, email)}</h1>
+            {rank ? <Pill variant="tag">{rank}e au classement</Pill> : null}
           </div>
-          <div className="flex items-center justify-between gap-3">
-            {rank ? <Pill variant="tag">{rank}e au classement</Pill> : <span />}
-            <Button asChild variant="ghost" className="h-11">
-              <Link href="/account">Mon compte</Link>
-            </Button>
-          </div>
+          <Button asChild variant="ghost" className="h-11 shrink-0">
+            <Link href="/account">Mon compte</Link>
+          </Button>
         </header>
+      </Container>
 
-        <AmbassadorClaimable
-          rewards={claimable}
-          claimingLevel={claimingLevel}
-          error={actionError}
-          success={actionSuccess}
-          onClaim={handleClaimReward}
-        />
+      <AmbassadorTabs active={tab} onChange={changeTab} attention={claimable.length > 0 ? ['home'] : []} />
 
-        {/* Mobile: the code comes first, the goal second. From lg: goal left, code right. */}
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
-          <div className="order-2 lg:order-none">
-            <AmbassadorGoalCard
-              goal={goal}
-              totalPoints={data.total_points}
-              openCount={data.points_breakdown.open_count}
-              rankedCount={data.points_breakdown.ranked_count}
-              pointsSinceLastVisit={pointsSinceLastVisit}
-              seasonEndsAt={data.season_ends_at}
+      <Container size="page" className="space-y-4 py-4 sm:space-y-6 sm:py-6">
+        {tab === 'home' ? (
+          <>
+            <AmbassadorClaimable
+              rewards={claimable}
+              claimingLevel={claimingLevel}
+              error={actionError}
+              success={actionSuccess}
+              onClaim={handleClaimReward}
             />
-          </div>
-          <div className="order-1 lg:order-none">
-            <AmbassadorShareCard code={data.code} copied={copied} copyFailed={copyFailed} onCopy={handleCopy} onShare={handleShare} />
-          </div>
-        </div>
+            {/* Mobile: the code comes first, the goal second. From lg: goal left, code right. */}
+            <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
+              <div className="order-2 lg:order-none">
+                <AmbassadorGoalCard
+                  goal={goal}
+                  totalPoints={data.total_points}
+                  openCount={data.points_breakdown.open_count}
+                  rankedCount={data.points_breakdown.ranked_count}
+                  pointsSinceLastVisit={pointsSinceLastVisit}
+                  seasonEndsAt={data.season_ends_at}
+                />
+              </div>
+              <div className="order-1 lg:order-none">
+                <AmbassadorShareCard code={data.code} copied={copied} copyFailed={copyFailed} onCopy={handleCopy} onShare={handleShare} />
+              </div>
+            </div>
+            {creatorHidden || !creator.data ? null : (
+              <CreatorSummaryCard data={creator.data} onOpen={() => changeTab('creator')} />
+            )}
+          </>
+        ) : null}
 
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
-          {adminView ? null : <AmbassadorPublicCard accountName={profile} email={email} avatarUrl={avatarUrl} />}
-          <AmbassadorLadder steps={steps} bonus={bonus} defaultOpen={rewardIsClose} />
-          <AmbassadorLeaderboard leaderboard={data.leaderboard} defaultOpen={rivalIsClose} />
-          <AmbassadorActivity recruits={data.recruits_table} onShare={handleShare} />
-          {data.previous_edition ? <AmbassadorPreviousEdition edition={data.previous_edition} /> : null}
-          <AmbassadorRules seasonEndsAt={data.season_ends_at} />
-        </div>
+        {tab === 'friends' ? (
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
+            <AmbassadorActivity recruits={data.recruits_table} onShare={handleShare} />
+            <AmbassadorLeaderboard leaderboard={data.leaderboard} defaultOpen />
+          </div>
+        ) : null}
+
+        {tab === 'rewards' ? (
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
+            <AmbassadorLadder steps={steps} bonus={bonus} defaultOpen />
+            {data.previous_edition ? <AmbassadorPreviousEdition edition={data.previous_edition} /> : null}
+          </div>
+        ) : null}
+
+        {tab === 'creator' && !creatorHidden ? (
+          <AmbassadorCreatorSection state={creator} adminView={adminView} seasonEndsAt={data.season_ends_at} />
+        ) : null}
+
+        {tab === 'profile' ? (
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
+            {adminView ? null : <AmbassadorPublicCard accountName={profile} email={email} avatarUrl={avatarUrl} />}
+            <AmbassadorRules seasonEndsAt={data.season_ends_at} />
+          </div>
+        ) : null}
       </Container>
     </main>
   )

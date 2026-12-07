@@ -18,6 +18,26 @@
 
 Ne pas déduire de ce tableau que les migrations sont appliquées en production ou que les données distantes ont été contrôlées.
 
+## Amendement 2026-12-07 : voie Créateur (contenu et relais)
+
+Migration : `supabase/migrations/20261207120000_ambassador_creator_track.sql` (écrite, **à appliquer manuellement après relecture, avant le déploiement du code**). Pas d'ADR : décision fonctionnelle, additive, sans changement d'architecture.
+
+Constat : un ambassadeur qui produit du contenu ou ouvre un club sans convertir avec son code ne gagnait rien. Une vidéo à 25 000 vues a rapporté près de 300 abonnés Instagram, soit des leads, pas des ventes tracées.
+
+| Sujet | Décision |
+|---|---|
+| Voie Ventes | **Figée pour cette édition.** Paliers, ordre, règles, points, dossards bonus : rien ne change. Aucune table `ambassador_points_*`, aucune fonction `ambassador_sync_points` ni échelle `ambassador_reward_levels` n'est touchée. |
+| Monnaie | Les **points créateur** sont une monnaie à part, jamais convertie en points Ventes. Ledger append-only `ambassador_creator_points`, correction = nouvelle ligne. |
+| Critère | Accordés **à la main** par l'équipe, sur l'**effet réel** (abonnés gagnés, messages, inscriptions citées, club réellement contacté), jamais sur les vues : les vues mesurent la taille de l'audience, pas l'impact, et une petite vidéo peut convertir plus qu'une virale. 0 à 3 points par soumission, motif obligatoire. Un « coup de pouce » manuel reste possible (`kind = 'bonus'`). |
+| Échelle 2027 | 2 points patch Overbound, 4 code -30 % valable 24 h sur les dossards, 6 T-shirt, 9 code -50 %, 12 dossard Open. Au-dessus de 12 : une récompense tous les 8 points (dossard Open ou récompense choisie par l'équipe). Versionnée par `effective_year` (`ambassador_creator_levels`, `ambassador_creator_program_rules`) : changer l'échelle, c'est ajouter des lignes. |
+| Codes | Les codes -30 % et -50 % sont **générés à la réclamation**, par ambassadeur, avec expiration. Ce ne sont **pas** des codes ambassadeur : ils ne doivent figurer ni dans `ambassadors.promotional_code_id` ni dans `ambassador_promotional_codes`, sinon ils déclencheraient points et règle « un seul code ambassadeur par commande ». |
+| Expiration | Fin de saison (`ambassador_program_season.ends_at`), copiée dans `expires_at` à l'obtention, comme la voie Ventes. |
+| Règles | Validation manuelle, refus possible (contenu non public, copié, hors sujet). Un même lien normalisé ne se soumet qu'une fois par ambassadeur. Points non échangeables contre de l'argent. |
+
+À traiter pour la **prochaine édition** (volontairement exclu ici, la voie Ventes étant trop avancée) :
+- retirer le palier 1 « badge » de l'échelle Ventes et intervertir pack média et dossard Ranked ;
+- ajouter la question « Qui t'a parlé d'Overbound ? » au tunnel, pour créditer les ventes non tracées via `admin_credit_manual_referral`.
+
 ## Amendement 2026-11-01 : règles en base, points révocables
 
 Migration : `supabase/migrations/20261101120000_ambassador_program_rules_and_revocation.sql` (appliquée en production le 2026-11-03 avant le déploiement du code, avec la suivante).

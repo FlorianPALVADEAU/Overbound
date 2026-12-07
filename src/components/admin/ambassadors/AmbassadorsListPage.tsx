@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { RefreshCw } from 'lucide-react'
 import { useAdminAmbassadors } from '@/app/api/admin/ambassadors/ambassadorsQueries'
@@ -102,6 +103,7 @@ export function AmbassadorsListPage() {
         eyebrow="Communauté"
         title="Ambassadeurs"
         description="Une ligne ouvre la fiche : récompenses, filleuls, codes et historique des corrections."
+        actions={<Button asChild variant="outline"><Link href="/dashboard/ambassadors/creator">Voie Créateur</Link></Button>}
       />
 
       <StatRow stats={stats} compact />

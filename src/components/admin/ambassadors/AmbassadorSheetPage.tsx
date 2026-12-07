@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AmbassadorPointsDialog } from './AmbassadorPointsDialog'
 import { ManualReferralDialog } from './ManualReferralDialog'
+import { CreatorSheetPanel } from './creator/CreatorSheetPanel'
 import { AmbassadorCodesPanel } from './sheet/AmbassadorCodesPanel'
 import { AmbassadorSheetHeader } from './sheet/AmbassadorSheetHeader'
 import { AmbassadorHistoryPanel } from './sheet/AmbassadorHistoryPanel'
@@ -18,11 +19,12 @@ import { AmbassadorRewardsPanel } from './sheet/AmbassadorRewardsPanel'
 import { AmbassadorSeasonStats } from './sheet/AmbassadorSeasonStats'
 import { useRewardActions } from './useRewardActions'
 
-type SheetTab = 'rewards' | 'referrals' | 'codes' | 'history'
+type SheetTab = 'rewards' | 'creator' | 'referrals' | 'codes' | 'history'
 type OpenDialog = 'points' | 'referral' | null
 
 const TABS: ReadonlyArray<{ value: SheetTab; label: string }> = [
   { value: 'rewards', label: 'Récompenses' },
+  { value: 'creator', label: 'Créateur' },
   { value: 'referrals', label: 'Filleuls' },
   { value: 'codes', label: 'Codes' },
   { value: 'history', label: 'Historique' },
@@ -89,6 +91,9 @@ export function AmbassadorSheetPage({ ambassadorId }: { ambassadorId: string }) 
             </TabsList>
             <TabsContent value="rewards">
               <AmbassadorRewardsPanel sheet={sheet} actions={actions} />
+            </TabsContent>
+            <TabsContent value="creator">
+              <CreatorSheetPanel ambassadorId={ambassadorId} ambassadorName={sheet.ambassador.name} />
             </TabsContent>
             <TabsContent value="referrals">
               <AmbassadorReferralsPanel ambassadorId={ambassadorId} isCurrentSeason={sheet.program_year === sheet.current_season} />
