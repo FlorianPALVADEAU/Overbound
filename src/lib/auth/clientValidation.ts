@@ -94,6 +94,18 @@ export function mapRegisterAuthErrorMessage(message: string) {
   return message
 }
 
+export const ACCOUNT_ALREADY_EXISTS_MESSAGE =
+  'Un compte existe déjà avec cette adresse. Connecte-toi avec ton mot de passe, avec Google, ou utilise "Mot de passe oublié".'
+
+/**
+ * Supabase hides existing accounts (email enumeration protection): signUp on a
+ * confirmed address returns no error and no email is sent, but the returned
+ * user has an empty `identities` array.
+ */
+export function isExistingAccountSignup(user: { identities?: unknown[] | null } | null | undefined) {
+  return Boolean(user && Array.isArray(user.identities) && user.identities.length === 0)
+}
+
 export function mapResendConfirmationErrorMessage(message: string) {
   const normalized = message.toLowerCase()
   const isRateLimited =

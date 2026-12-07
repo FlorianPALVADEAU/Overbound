@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AUTH_CONFIG_ERROR_MESSAGE,
   buildAuthCallbackUrl,
+  isExistingAccountSignup,
   isValidEmail,
   mapRegisterAuthErrorMessage,
   mapOAuthCallbackErrorMessage,
@@ -150,5 +151,17 @@ describe('auth error mapping', () => {
   it('keeps unknown oauth callback errors unchanged', () => {
     const message = 'Unexpected token exchange issue'
     expect(mapOAuthCallbackErrorMessage(message)).toBe(message)
+  })
+})
+
+describe('isExistingAccountSignup', () => {
+  it('detects Supabase obfuscated signup of an existing account', () => {
+    expect(isExistingAccountSignup({ identities: [] })).toBe(true)
+  })
+
+  it('accepts a genuinely new user', () => {
+    expect(isExistingAccountSignup({ identities: [{}] })).toBe(false)
+    expect(isExistingAccountSignup(null)).toBe(false)
+    expect(isExistingAccountSignup({})).toBe(false)
   })
 })

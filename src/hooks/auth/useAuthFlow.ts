@@ -3,8 +3,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createSupabaseBrowser } from '@/lib/supabase/client'
 import { SESSION_QUERY_KEY, type SessionResponse } from '@/app/api/session/sessionQueries'
 import {
+  ACCOUNT_ALREADY_EXISTS_MESSAGE,
   AUTH_CONFIG_ERROR_MESSAGE,
   buildAuthCallbackUrl,
+  isExistingAccountSignup,
   isValidEmail,
   mapOAuthCallbackErrorMessage,
   mapRegisterAuthErrorMessage,
@@ -169,6 +171,11 @@ export function useAuthFlow({
 
         if (error) {
           setMessage({ type: 'error', text: mapRegisterAuthErrorMessage(error.message) })
+          return false
+        }
+
+        if (isExistingAccountSignup(data.user)) {
+          setMessage({ type: 'error', text: ACCOUNT_ALREADY_EXISTS_MESSAGE })
           return false
         }
 
