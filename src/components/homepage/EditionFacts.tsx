@@ -28,19 +28,19 @@ export async function EditionFacts() {
         />
         <p className="mt-6 text-sm text-muted-foreground">
           {PREVIOUS_EDITION.name} s&apos;est tenue à l&apos;{PREVIOUS_EDITION.venue} avec {PREVIOUS_EDITION.participants}.{' '}
-          {next.detailsStatus}{' '}
-          <Link href={PILLAR_LINKS.facts.href} className="text-primary underline-offset-4 hover:underline">
-            Tous les faits
-          </Link>
-          {' · '}
-          <Link href={PILLAR_LINKS.paris.href} className="text-primary underline-offset-4 hover:underline">
-            {PILLAR_LINKS.paris.label}
-          </Link>
-          {' · '}
-          <Link href={PILLAR_LINKS.loops.href} className="text-primary underline-offset-4 hover:underline">
-            {PILLAR_LINKS.loops.label}
-          </Link>
+          {next.detailsStatus}
         </p>
+        <nav aria-label="Pages de référence" className="mt-2 flex flex-wrap items-center gap-x-6">
+          {[PILLAR_LINKS.facts, PILLAR_LINKS.paris, PILLAR_LINKS.loops].map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4"
+            >
+              {link.href === PILLAR_LINKS.facts.href ? 'Tous les faits' : link.label}
+            </Link>
+          ))}
+        </nav>
       </Container>
     </Section>
   )

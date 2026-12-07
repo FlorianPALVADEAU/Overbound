@@ -120,6 +120,6 @@ test.describe('Ambassador dashboard', () => {
     await page.goto(ROUTE)
 
     await expect(page.getByText('2e au classement')).toBeVisible()
-    await expect(page.getByText(/Pour passer devant Alan T\. : encore 6 points/)).toBeVisible()
+    await expect(page.getByText(/Pour passer devant Alan T\. : encore 6\s+points/)).toBeVisible()
   })
 })

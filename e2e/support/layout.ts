@@ -33,6 +33,8 @@ export const assertNoElementOverflowsParent = async (page: Page) => {
       // the parent's box would produce false positives by design.
       if (style.position === 'fixed' || style.position === 'absolute' || style.position === 'sticky') return
       if (style.display === 'none' || style.visibility === 'hidden') return
+      // Stripe's own Payment Element (iframe and wrappers): third-party markup, sized by Stripe.
+      if (el.closest('.__PrivateStripeElement') || el.matches('iframe[name^="__privateStripe"]')) return
 
       // A parent that manages its own overflow -- clipping it (an infinite
       // marquee track wider than its visible window, like

@@ -35,8 +35,10 @@ export function AdminShell({ displayName, children }: AdminShellProps) {
       <AdminCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between gap-3 border-b border-border bg-surface-deep px-4 py-3 md:px-6 md:py-4 lg:px-8">
-          <Eyebrow>Administration</Eyebrow>
-          <div className="flex items-center gap-3">
+          <div className="min-w-0 truncate">
+            <Eyebrow>Administration</Eyebrow>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
             <Button variant="outline" size="icon" aria-label="Aller à une page (Ctrl K)" onClick={() => setPaletteOpen(true)}>
               <Search aria-hidden />
             </Button>

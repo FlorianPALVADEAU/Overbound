@@ -20,7 +20,7 @@ export const freezeHeroVideo = async (page: Page) => {
 export const STUB_LUCKY_WHEEL_CAMPAIGN = {
   id: '00000000-0000-4000-8000-00000000c0de',
   name: 'E2E campaign',
-  // Open as soon as the widget mounts.
+  // Opens as soon as the widget may: the time trigger is floored at 10 s (MIN_TRIGGER_DELAY_MS).
   trigger_rules: { delay_ms: 0 },
   rewards: [
     { id: '00000000-0000-4000-8000-0000000000a1', name: 'Réduction 10 %', rarity: 'common', imageUrl: null },
@@ -40,6 +40,10 @@ export const disableAutomaticPopups = async (page: Page) => {
  * Returns the event_id of every campaign lookup the page made, in order.
  */
 export const forceLuckyWheelCampaign = async (page: Page) => {
+  // The cookie banner holds the popup slot shut until consent is answered.
+  await page.addInitScript(() => {
+    window.localStorage.setItem('overbound-consent', JSON.stringify({ analytics: false, marketing: false, updatedAt: new Date().toISOString() }))
+  })
   const requestedEventIds: string[] = []
   await page.route(LUCKY_WHEEL_CAMPAIGN_URL, (route) => {
     requestedEventIds.push(new URL(route.request().url()).searchParams.get('event_id') ?? '')

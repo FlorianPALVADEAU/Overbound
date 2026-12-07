@@ -17,7 +17,6 @@ const EXCLUDED_ROUTES = [
   '/about/partners',
   '/blog',
   '/contact',
-  '/events',
   `/events/${EVENT_SLUG}/register`,
   '/auth/login',
 ]

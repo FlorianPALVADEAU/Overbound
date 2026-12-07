@@ -12,20 +12,20 @@ test.describe('Checkout — group order', () => {
   test.describe.configure({ timeout: 90_000 })
 
   test('3 tickets apply −15 % and show it in the summary', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(REGISTER_URL)
     await page.locator('#participant-1-firstName').waitFor()
 
     await chooseQuantity(page, /^3 billets/)
 
-    await expect(page.getByText('Remise groupe −15 % appliquée').first()).toBeVisible()
+    await expect(page.getByText('Remise groupe OPEN −15 % appliquée').first()).toBeVisible()
     await expect(page.getByText('0 / 3 complet')).toBeVisible()
     // 3 × 50 € − 15 % = 127,50 €
     await expect(page.getByText(/127,50\s*€/).first()).toBeVisible()
   })
 
   test('only the first participant is open, the others unfold on click', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(REGISTER_URL)
     await page.locator('#participant-1-firstName').waitFor()
     await chooseQuantity(page, /^2 billets/)
@@ -38,7 +38,7 @@ test.describe('Checkout — group order', () => {
   })
 
   test('Payer with an empty 2nd participant unfolds it and focuses its first missing field', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(REGISTER_URL)
     await page.locator('#participant-1-firstName').waitFor()
     await chooseQuantity(page, /^2 billets/)
@@ -54,7 +54,7 @@ test.describe('Checkout — group order', () => {
   })
 
   test('the quantity above 10 goes through a numeric input and shows −20 %', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(REGISTER_URL)
     await page.locator('#participant-1-firstName').waitFor()
 
@@ -62,7 +62,7 @@ test.describe('Checkout — group order', () => {
     await page.getByRole('spinbutton').first().fill('12')
     await page.getByRole('spinbutton').first().blur()
 
-    await expect(page.getByText('Remise groupe −20 % appliquée').first()).toBeVisible()
+    await expect(page.getByText('Remise groupe OPEN −20 % appliquée').first()).toBeVisible()
     await expect(page.getByText('0 / 12 complet')).toBeVisible()
   })
 })

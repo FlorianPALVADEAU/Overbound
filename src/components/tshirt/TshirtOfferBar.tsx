@@ -52,7 +52,7 @@ export function TshirtOfferBar() {
           {headline}
           <Link
             href={`/events/${event.slug}/register`}
-            className="ml-2 underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
+            className="ml-2 inline-flex min-h-11 items-center underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
           >
             Je m’inscris
           </Link>

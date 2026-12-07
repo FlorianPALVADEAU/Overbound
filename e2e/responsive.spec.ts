@@ -22,6 +22,8 @@ const ROUTES = ['/', '/events/ultra-arena-2026', '/events/ultra-arena-2026/regis
 test.beforeEach(async ({ page }) => {
   await disableAutomaticPopups(page)
   await freezeHeroVideo(page)
+  // Third-party captcha script: its load time (and the network it keeps busy) must not decide a snapshot.
+  await page.route('**/challenges.cloudflare.com/**', (route) => route.abort())
 })
 
 
@@ -50,6 +52,14 @@ for (const route of ROUTES) {
     // avoids that without hand-waiting on any one component.
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(500)
+    // Late-settling content (lazy sections, fonts) changes the page height under load: wait for a stable height.
+    await expect
+      .poll(async () => {
+        const first = await page.evaluate(() => document.documentElement.scrollHeight)
+        await page.waitForTimeout(400)
+        return first === (await page.evaluate(() => document.documentElement.scrollHeight))
+      }, { timeout: 15_000 })
+      .toBe(true)
     await expect(page).toHaveScreenshot(`${route.replace(/\//g, '_') || '_home'}.png`, {
       fullPage: true,
       maxDiffPixelRatio: 0.02,
@@ -60,12 +70,12 @@ for (const route of ROUTES) {
 
 // Every hero banner shares one height (HeroFrame, variant "standard"); only the
 // event page is deliberately taller. Measured on the rendered page, per viewport.
+// /blog is deliberately `compact` (content above the fold), like the other index pages that opt out.
 const STANDARD_HERO_ROUTES = [
   '/events/formats',
   '/obstacles',
   '/volunteers',
   '/bootcamps',
-  '/blog',
   '/about/our-story',
   '/about/partners',
   '/contact',

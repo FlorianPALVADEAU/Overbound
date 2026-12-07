@@ -297,7 +297,7 @@ export function Header({ user, profile, alerts, isLoading }: HeaderProps) {
           {/* In the flex flow (not absolute) so the nav can never slide under the logo or the actions */}
           <div className="flex h-full min-w-0 items-center justify-center">
             {/* Navigation Desktop - hidden sur mobile/tablet */}
-            <nav aria-label="Navigation principale" className="hidden h-full items-center space-x-4 whitespace-nowrap align-center xl:space-x-6 lg:flex">
+            <nav aria-label="Navigation principale" className="hidden h-full items-center space-x-4 whitespace-nowrap align-center xl:space-x-6 xl:flex">
               {navItems.map((item) =>
                 item.type === 'dropdown' ? (
                   <div
@@ -436,7 +436,7 @@ export function Header({ user, profile, alerts, isLoading }: HeaderProps) {
             )}
 
             {/* Mobile menu button - affiché seulement sur mobile/tablet */}
-            <div className="lg:hidden z-10">
+            <div className="xl:hidden z-10">
               <Button
                 variant="ghost"
                 size="sm"
@@ -458,7 +458,7 @@ export function Header({ user, profile, alerts, isLoading }: HeaderProps) {
 
         {/* Navigation Mobile - améliorée avec animations */}
         {mobileMenuOpen && (
-          <nav id="mobile-menu" aria-label="Menu principal" className="absolute left-0 z-10 w-full border-t border-border bg-background pb-4 pt-4 backdrop-blur lg:hidden">
+          <nav id="mobile-menu" aria-label="Menu principal" className="absolute left-0 z-10 w-full border-t border-border bg-background pb-4 pt-4 backdrop-blur xl:hidden">
             <div className="space-y-1">
               {navItems.map((item) =>
                 item.type === 'dropdown' ? (

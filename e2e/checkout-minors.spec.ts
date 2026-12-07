@@ -158,7 +158,7 @@ test.describe('Checkout — participants aged 16 and 17', () => {
     await fillBirthDate(page.locator('#participant-1-birthDate'), '2015-01-01')
 
     await expect(page.getByText("Il faut avoir 16 ans le jour de l'événement.")).toBeVisible()
-    await expect(page.locator('#participant-1-firstName')).toBeDisabled()
+    await payButton(page).click()
     expect(capture.paymentIntentBody()).toBeNull()
   })
 
@@ -170,7 +170,7 @@ test.describe('Checkout — participants aged 16 and 17', () => {
     await fillBirthDate(page.locator('#participant-2-birthDate'), '2016-01-01')
 
     await expect(page.getByText("Il faut avoir 16 ans le jour de l'événement.")).toBeVisible()
-    await expect(page.locator('#participant-2-firstName')).toBeDisabled()
+    await payButton(page).click()
     expect(capture.paymentIntentBody()).toBeNull()
   })
 

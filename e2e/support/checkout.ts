@@ -10,18 +10,18 @@ import { disableAutomaticPopups } from './popups'
 export const EVENT_SLUG = 'e2e-arena'
 const EVENT_ID = '00000000-0000-4000-8000-00000000e2e0'
 
-const OPEN_TICKET = {
+const openTicket = (priceCents: number) => ({
   id: '00000000-0000-4000-8000-0000000000t1',
   event_id: EVENT_ID,
   name: 'Primal OPEN',
   description: 'Ton rythme, ton créneau.',
-  final_price_cents: 5000,
+  final_price_cents: priceCents,
   currency: 'eur',
   max_participants: 0,
   current_registrations: 0,
   operations_config: null,
   race: { id: 'race-1', name: 'Primal' },
-}
+})
 
 const BUYER = { id: '00000000-0000-4000-8000-00000000b0b0', email: 'camille@example.com', fullName: 'Camille Martin' }
 
@@ -62,7 +62,7 @@ const seedBrowserSession = async (page: Page) => {
   ])
 }
 
-const registerData = (signedIn: boolean, tshirtOffer: StubTshirtOffer | null, minimumAge: number, sex: StubSex | null) => ({
+const registerData = (signedIn: boolean, tshirtOffer: StubTshirtOffer | null, minimumAge: number, sex: StubSex | null, priceCents: number) => ({
   event: {
     id: EVENT_ID,
     slug: EVENT_SLUG,
@@ -74,7 +74,7 @@ const registerData = (signedIn: boolean, tshirtOffer: StubTshirtOffer | null, mi
     price_tiers: [],
     minimum_age: minimumAge,
   },
-  tickets: [OPEN_TICKET],
+  tickets: [openTicket(priceCents)],
   upsells: [],
   availableSpots: 120,
   tshirtOffer,
@@ -97,7 +97,15 @@ export const stubCheckoutApis = async (
     tshirtOffer = null,
     minimumAge = 18,
     profileSex = null,
-  }: { signedIn: boolean; tshirtOffer?: StubTshirtOffer | null; minimumAge?: number; profileSex?: StubSex | null },
+    ticketPriceCents = 0,
+  }: {
+    signedIn: boolean
+    tshirtOffer?: StubTshirtOffer | null
+    minimumAge?: number
+    profileSex?: StubSex | null
+    /** 0 (default): a free order, so no card form. Above 0 the card form is shown and the stubs never charge it. */
+    ticketPriceCents?: number
+  },
 ): Promise<CheckoutCapture> => {
   let paymentIntentBody: Record<string, unknown> | null = null
   let registrationBody: Record<string, unknown> | null = null
@@ -122,7 +130,7 @@ export const stubCheckoutApis = async (
     route.fulfill({ json: signedIn ? { id: 'group-1', name: 'Team', invite_code: 'AB12CD34', members: [], anchor_event_id: null } : null }),
   )
   await page.route(`**/api/events/${EVENT_SLUG}/register-data**`, (route) =>
-    route.fulfill({ json: registerData(signedIn, tshirtOffer, minimumAge, profileSex) }),
+    route.fulfill({ json: registerData(signedIn, tshirtOffer, minimumAge, profileSex, ticketPriceCents) }),
   )
   await page.route('**/open-waves/selectable**', (route) =>
     route.fulfill({ json: { waves: [{ wave_index: 1, start_time: '2030-09-12T10:00:00.000Z', remaining: 40 }] } }),
@@ -156,6 +164,8 @@ export const chooseSex = async (page: Page, position: number, sex: StubSex) => {
 
 /** Fills participant 1 completely, SAS included. `sex: null` leaves the sex to the visitor. */
 export const fillFirstParticipant = async (page: Page, sex: StubSex | null = 'femme') => {
+  // The flexible choice is mandatory, nothing is pre-ticked.
+  await page.locator('#checkout-flexible-none').click()
   // The birth date unlocks the rest of the form: it comes first.
   await fillBirthDate(page.locator('#participant-1-birthDate'), '1990-05-04')
   await page.locator('#participant-1-firstName').fill('Camille')

@@ -16,14 +16,14 @@ test.describe('Checkout layout', () => {
   test.describe.configure({ timeout: 90_000 })
 
   test('the untouched checkout respects the responsive contract', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(`/events/${EVENT_SLUG}/register`)
     await page.locator('#participant-1-firstName').waitFor()
     await assertLayout(page)
   })
 
   test('the checkout with every error showing respects the responsive contract', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(`/events/${EVENT_SLUG}/register`)
     await fillBirthDate(page.locator('#participant-1-birthDate'), '1990-05-04')
     await page.locator('#participant-1-firstName').waitFor()
@@ -33,7 +33,7 @@ test.describe('Checkout layout', () => {
   })
 
   test('the checkout is a closed tunnel: no site navigation, footer or way out', async ({ page }) => {
-    await stubCheckoutApis(page, { signedIn: true })
+    await stubCheckoutApis(page, { signedIn: true, ticketPriceCents: 5000 })
     await page.goto(`/events/${EVENT_SLUG}/register`)
     await page.locator('#participant-1-firstName').waitFor()
 
