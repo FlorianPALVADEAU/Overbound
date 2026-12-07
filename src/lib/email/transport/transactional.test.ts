@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SendEmailCommand } from '@aws-sdk/client-sesv2'
 import { sendTransactionalEmail, type TransactionalEmail } from './transactional'
 
@@ -17,7 +17,13 @@ function sesError(name: string, status?: number) {
 }
 
 describe('sendTransactionalEmail', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('sends through SES and returns the message id in a Resend-shaped result', async () => {
+    // The deploy environment sets this variable: the default must not depend on it.
+    vi.stubEnv('SES_CONFIGURATION_SET_TRANSACTIONAL', '')
     const send = vi.fn().mockResolvedValue({ MessageId: 'ses-1' })
 
     const result = await sendTransactionalEmail(message, { client: { send }, sleep })
