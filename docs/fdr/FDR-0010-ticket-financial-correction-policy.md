@@ -245,3 +245,7 @@ Avant les lots 2 à 5, publier :
 5. Le contrat live des tables, RPC, fonctions, webhooks et rôles Supabase.
 
 Tant que ces artefacts ne sont pas validés, seule la préparation et la prévisualisation sans écriture sont autorisées.
+
+## Note 2026-12-07 : frais de gestion de changement de billet
+
+Les CGV (version 2026-12-07, article 10, « Changement de billet à la demande du participant ») prévoient, pour un changement demandé par le participant, la différence de prix catalogue plus 10 EUR TTC de frais de gestion par billet, hors J-1 inclus et sous réserve de places. Ces sommes sont **encaissées manuellement, en dehors du flux de confirmation** : le code reste `NO_MOVEMENT`, aucun mouvement financier automatique n'est créé. Ne s'applique qu'aux commandes dont `cgv_version >= 2026-12-07`. Voir `docs/legal/CGV-frais-changement-billet-2026-12.md` (revue d'avocat requise avant déploiement).

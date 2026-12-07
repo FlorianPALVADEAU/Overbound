@@ -10,11 +10,15 @@ import {
 } from '@/constants/participantNotice'
 import { TICKET_TRANSFER_FEE_CENTS, formatTransferFee } from '@/lib/tickets/transferPolicy'
 import { FLEXIBLE_REFUND_DEADLINE_DAYS, FLEXIBLE_TICKET_FEE_CENTS } from '@/lib/tickets/flexibleTicket'
+import { TICKET_CHANGE_FEE_CENTS } from '@/lib/tickets/ticketChangeFee'
 import { Container, Section } from '@/components/ds'
 import { LegalHeader } from '@/components/legal/LegalHeader'
 
 const formatFlexibleFee = () =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(FLEXIBLE_TICKET_FEE_CENTS / 100)
+
+const formatTicketChangeFee = () =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(TICKET_CHANGE_FEE_CENTS / 100)
 
 export const metadata: Metadata = {
   title: { absolute: "Conditions Générales de Vente (CGV) - Billetterie | Overbound Race" },
@@ -42,7 +46,7 @@ const toc = [
   { id: 'retractation', label: '7. Droit de rétractation' },
   { id: 'transfert', label: '8. Transfert de dossard (cession)' },
   { id: 'annulation-organisateur', label: '9. Annulation, report ou modification par l\'organisateur' },
-  { id: 'annulation-participant', label: '10. Annulation par le participant et billet flexible' },
+  { id: 'annulation-participant', label: '10. Annulation par le participant, billet flexible et changement de billet' },
   { id: 'conditions-participation', label: '11. Conditions de participation' },
   { id: 'responsabilite', label: '12. Responsabilité et assurances' },
   { id: 'litiges', label: '13. Litiges et médiation' },
@@ -450,6 +454,38 @@ export default function CGVPage() {
                 transfert fait perdre l'option. En cas d'annulation de l'événement par Overbound, l'article 9
                 s'applique ; le prix de l'option n'est alors pas remboursé, le service de flexibilité ayant été fourni
                 jusqu'à cette date.
+              </p>
+              <h3 id="changement-billet" className="text-xl font-semibold">Changement de billet à la demande du participant</h3>
+              <p>
+                <strong>Principe :</strong> pour les commandes passées sous la version des présentes CGV datée du{' '}
+                7 décembre 2026 ou d'une version ultérieure, l'acheteur d'origine peut demander à changer un billet déjà
+                acheté contre un autre billet du même événement (par exemple d'un format OPEN vers un format RANKED, ou
+                inversement, ou tout autre changement de billet ou de format). Cette demande est faite par email à{' '}
+                <Link href={`mailto:${COMPANY_INFO.emails.support}`} className="text-primary underline">
+                  {COMPANY_INFO.emails.support}
+                </Link>
+                . Le changement n'est pas un droit : il dépend des places disponibles sur le billet demandé et
+                n'est accepté qu'après confirmation écrite d'Overbound.
+              </p>
+              <p>
+                <strong>Prix à payer :</strong> le changement donne lieu au paiement (a) de la différence entre le prix
+                catalogue du nouveau billet, au jour de la demande, et le prix catalogue de l'ancien billet, lorsque le
+                nouveau billet est plus cher, et (b) de frais de gestion forfaitaires de {formatTicketChangeFee()} TTC par
+                billet modifié. Ces frais couvrent le traitement de la demande, la mise à jour de l'inscription, du
+                dossard et des documents associés ; ils sont dus une fois par billet et par changement, y compris
+                lorsque le nouveau billet est moins cher ou de même prix. Ils sont indiqués avant que la demande ne soit
+                confirmée et ne sont pas remboursables. Lorsque le nouveau billet est moins cher, la différence de prix
+                n'est ni remboursée ni convertie en avoir, sauf geste commercial écrit d'Overbound.
+              </p>
+              <p>
+                <strong>Délai :</strong> aucun changement n'est possible à partir de la veille de l'événement incluse
+                (J-1), ni après la validation du billet au contrôle d'accès.
+              </p>
+              <p>
+                <strong>Exclusion :</strong> ces frais ne sont pas dus lorsque le changement est causé par Overbound
+                (annulation, report ou changement d'horaire de l'événement, articles 9.1 à 9.3). Le changement de
+                titulaire est un transfert et relève de l'article 8, non du présent paragraphe. Les billets vendus
+                avant la version des CGV du 7 décembre 2026 restent soumis à la version acceptée lors de leur achat.
               </p>
             </section>
 
