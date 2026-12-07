@@ -8,6 +8,7 @@ import { useAdminOrders, useResendReceipt } from '@/app/api/admin/orders/ordersQ
 import { useAdminEvents } from '@/app/api/admin/events/eventsQueries'
 import { AdminPageHeader } from '@/components/admin/ui/AdminPageHeader'
 import { OperationsList, type OperationsListAction, type OperationsListColumn, type OperationsListFilter } from '@/components/admin/operations'
+import { RegistrationExtrasBadges } from '@/components/admin/ui/RegistrationExtrasBadges'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,6 +41,8 @@ export function OrdersSection() {
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search.trim())
   const [status, setStatus] = useState<OrderListStatus | null>(isStatus(urlStatus) ? urlStatus : null)
+  const [flexible, setFlexible] = useState(false)
+  const [ambassador, setAmbassador] = useState(false)
   const [limit, setLimit] = useState(50)
   const [cursor, setCursor] = useState<string | null>(null)
   const [previousCursors, setPreviousCursors] = useState<string[]>([])
@@ -64,7 +67,7 @@ export function OrdersSection() {
     setPreviousCursors([])
   }, [deferredSearch, eventId])
 
-  const { data, error, isLoading, isFetching, refetch } = useAdminOrders({ cursor, limit, status, query: deferredSearch || undefined, eventId })
+  const { data, error, isLoading, isFetching, refetch } = useAdminOrders({ cursor, limit, status, query: deferredSearch || undefined, eventId, flexible, ambassador })
   const { data: events = [] } = useAdminEvents()
   const orders = data?.orders ?? []
   const selected = orders.find((order) => order.id === selectedId) ?? null
@@ -114,6 +117,8 @@ export function OrdersSection() {
       allLabel: 'Tous les statuts',
       options: ORDER_STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] })),
     },
+    { id: 'flexible', label: 'Billet flexible', value: flexible ? 'yes' : '', allLabel: 'Flexible ou non', options: [{ value: 'yes', label: 'Avec billet flexible' }] },
+    { id: 'ambassador', label: 'Code ambassadeur', value: ambassador ? 'yes' : '', allLabel: 'Avec ou sans code ambassadeur', options: [{ value: 'yes', label: 'Avec code ambassadeur' }] },
     { id: 'limit', label: 'Lignes', value: String(limit), options: LIMITS.map((value) => ({ value: String(value), label: String(value) })) },
   ]
 
@@ -143,6 +148,12 @@ export function OrdersSection() {
       mobile: 'detail',
       header: 'Inscriptions',
       cell: (order) => <><p>{order.registrations}</p>{order.cancelledRegistrations > 0 ? <p className="text-xs text-muted-foreground">{order.cancelledRegistrations} annulée{order.cancelledRegistrations > 1 ? 's' : ''}</p> : null}</>,
+    },
+    {
+      id: 'extras',
+      mobile: 'summary',
+      header: 'Options et code',
+      cell: (order) => <RegistrationExtrasBadges flexibleCount={order.extras.flexibleCount} promoCodes={order.extras.promoCodes} upsells={order.extras.upsells} />,
     },
     { id: 'events', mobile: 'detail', header: 'Événement', cell: (order) => (order.events.length > 0 ? order.events.join(', ') : '—') },
     { id: 'date', mobile: 'detail', header: 'Date', cell: (order) => dateTime(order.createdAt) },
@@ -183,6 +194,8 @@ export function OrdersSection() {
           resetPagination()
           if (filterId === 'event') setEventFilter(value)
           if (filterId === 'status') setStatus(isStatus(value) ? value : null)
+          if (filterId === 'flexible') setFlexible(value === 'yes')
+          if (filterId === 'ambassador') setAmbassador(value === 'yes')
           if (filterId === 'limit') setLimit(Number(value))
         }}
         search={search}
@@ -218,6 +231,7 @@ export function OrdersSection() {
               <div><dt className="text-muted-foreground">Remboursé</dt><dd>{money(order.refundedCents, order.currency)}</dd></div>
               <div><dt className="text-muted-foreground">Inscriptions</dt><dd>{order.registrations} ({order.cancelledRegistrations} annulée{order.cancelledRegistrations > 1 ? 's' : ''})</dd></div>
               <div><dt className="text-muted-foreground">Événement</dt><dd>{order.events.join(', ') || '—'}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-muted-foreground">Options et codes</dt><dd className="mt-1"><RegistrationExtrasBadges flexibleCount={order.extras.flexibleCount} promoCodes={order.extras.promoCodes} upsells={order.extras.upsells} /></dd></div>
               <div className="sm:col-span-2"><dt className="text-muted-foreground">Référence</dt><dd className="break-all font-mono text-xs">{order.providerOrderId ?? '—'}</dd></div>
               <div className="sm:col-span-2"><dt className="text-muted-foreground">Identifiant</dt><dd className="break-all font-mono text-xs">{order.id}</dd></div>
             </dl>

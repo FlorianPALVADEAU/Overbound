@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/server'
+import { loadAmbassadorPromoCodeIds } from '@/lib/admin/registrationExtras'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 import { withRequestLogging } from '@/lib/logging/adminRequestLogger'
 import {
@@ -36,6 +37,7 @@ const handleGet = async (request: NextRequest, { params }: { params: Promise<{ i
     const filters = parsedFilters.data
     const admin = supabaseAdmin()
     const nameMatches = await findUserIdsByName(admin, filters.query)
+    const ambassadorCodeIds = filters.ambassador ? await loadAmbassadorPromoCodeIds(admin) : []
 
     const rows: ParticipantRegistrationRow[] = []
     for (let from = 0; from < MAX_ROWS; from += PAGE) {
@@ -43,6 +45,7 @@ const handleGet = async (request: NextRequest, { params }: { params: Promise<{ i
         admin.from('registrations').select(PARTICIPANT_COLUMNS).eq('event_id', eventId),
         filters,
         nameMatches,
+        ambassadorCodeIds,
       )
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })
@@ -68,6 +71,10 @@ const handleGet = async (request: NextRequest, { params }: { params: Promise<{ i
         waveIndex: participant.departure.waveIndex,
         startTime: participant.departure.startTime,
         group: participant.group,
+        flexible: participant.extras.flexible,
+        promoCode: participant.extras.promo?.code ?? null,
+        ambassadorCode: participant.extras.promo?.isAmbassador ?? false,
+        upsells: participant.extras.upsells.map(({ name, quantity }) => (quantity > 1 ? `${name} ×${quantity}` : name)),
         checkedIn: participant.registration.checkedIn,
         cancelledAt: participant.registration.cancelledAt,
         paymentStatus: participant.payment?.status ?? null,

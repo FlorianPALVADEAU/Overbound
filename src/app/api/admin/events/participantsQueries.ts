@@ -5,6 +5,7 @@ export type EventParticipantSort = 'created_at' | 'email'
 export type EventParticipantCheckInFilter = 'all' | 'checked_in' | 'not_checked_in'
 export type EventParticipantStatusFilter = 'all' | 'active' | 'cancelled'
 export type EventParticipantSexFilter = 'all' | 'homme' | 'femme' | 'none'
+export type EventParticipantYesNoFilter = 'all' | 'yes' | 'no'
 
 export interface EventParticipantRow {
   id: string
@@ -39,6 +40,11 @@ export interface EventParticipantRow {
     waveIndex: number | null
   }
   group: string | null
+  extras: {
+    flexible: boolean
+    promo: { code: string; isAmbassador: boolean } | null
+    upsells: Array<{ name: string; quantity: number }>
+  }
   payment: {
     orderId?: string | null
     status: string | null
@@ -59,6 +65,8 @@ export interface EventParticipantsParams {
   /** A SAS number as text, or `none`. */
   wave?: string | null
   sex?: EventParticipantSexFilter
+  flexible?: EventParticipantYesNoFilter
+  ambassador?: EventParticipantYesNoFilter
   sort?: EventParticipantSort
 }
 
@@ -85,6 +93,8 @@ const queryKey = (params: EventParticipantsParams) => [
   params.ticketId ?? '',
   params.wave ?? '',
   params.sex ?? 'all',
+  params.flexible ?? 'all',
+  params.ambassador ?? 'all',
   params.sort ?? 'created_at',
 ] as const
 
@@ -94,6 +104,8 @@ export function participantFilterSearch(params: EventParticipantsParams): URLSea
   if (params.ticketId) search.set('ticket_id', params.ticketId)
   if (params.wave) search.set('wave', params.wave)
   if (params.sex && params.sex !== 'all') search.set('sex', params.sex)
+  if (params.flexible && params.flexible !== 'all') search.set('flexible', params.flexible)
+  if (params.ambassador && params.ambassador !== 'all') search.set('ambassador', params.ambassador)
   if (params.query?.trim()) search.set('query', params.query.trim())
   return search
 }

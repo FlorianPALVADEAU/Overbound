@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EMPTY_EXTRAS, summarizeOrderExtras, type OrderExtras, type RegistrationExtras } from './registrationExtras'
 import { decodeKeysetCursor, encodeKeysetCursor, type KeysetCursor } from './keysetCursor'
 
 export const ORDER_STATUSES = ['paid', 'pending', 'cancelled', 'refunded'] as const
@@ -23,6 +24,9 @@ export const ordersQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   query: z.string().trim().min(1).max(160).optional(),
   event: z.string().uuid().optional(),
+  /** Only orders holding a bib with the flexible option / an ambassador promo code. */
+  flexible: z.literal('yes').optional(),
+  ambassador: z.literal('yes').optional(),
 })
 export type OrdersQuery = z.infer<typeof ordersQuerySchema>
 
@@ -45,6 +49,8 @@ export interface OrderRegistrationRow {
   id: string
   order_id: string | null
   cancelled_at: string | null
+  flexible_refund?: boolean | null
+  promotional_code_id?: string | null
   event: { title: string | null } | Array<{ title: string | null }> | null
 }
 
@@ -62,6 +68,7 @@ export interface OrderListItem {
   cancelledRegistrations: number
   refundedCents: number
   events: string[]
+  extras: OrderExtras
   /** Set only for a Stripe payment: where the payment lives in the Stripe dashboard. */
   stripeUrl: string | null
   /** The receipt can be re-sent only for a Stripe payment intent. */
@@ -79,6 +86,8 @@ export function summarizeOrders(params: {
   orders: OrderRow[]
   registrations: OrderRegistrationRow[]
   refunds: Array<{ registration_id: string; amount_cents: number }>
+  /** Extras of every bib, by registration id. A missing entry counts as a plain bib. */
+  extras?: Map<string, RegistrationExtras>
 }): OrderListItem[] {
   const registrationsByOrder = new Map<string, OrderRegistrationRow[]>()
   const orderByRegistration = new Map<string, string>()
@@ -110,6 +119,7 @@ export function summarizeOrders(params: {
       cancelledRegistrations: registrations.filter((registration) => registration.cancelled_at).length,
       refundedCents: refundedByOrder.get(order.id) ?? 0,
       events: [...new Set(registrations.map((registration) => firstRelation(registration.event)?.title).filter((title): title is string => Boolean(title)))],
+      extras: summarizeOrderExtras(registrations.map((registration) => params.extras?.get(registration.id) ?? EMPTY_EXTRAS)),
       stripeUrl: stripe ? `https://dashboard.stripe.com/payments/${order.provider_order_id}` : null,
       canResendReceipt: stripe && order.status === 'paid',
     }

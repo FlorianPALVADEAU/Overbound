@@ -17,6 +17,7 @@ const participant = (departureMode: 'wave' | 'fixed'): EventParticipantRow => ({
   ticket: { id: 'ticket-1', name: 'Trail', operations: { status: 'configured', departureMode } },
   departure: { startTime: '2026-09-20T12:10:00Z', waveIndex: departureMode === 'wave' ? 2 : null },
   group: null,
+  extras: { flexible: false, promo: null, upsells: [] },
   payment: null,
 })
 

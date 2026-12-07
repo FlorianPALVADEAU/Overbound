@@ -8,6 +8,11 @@ export interface ParticipantCsvRow {
   waveIndex: number | null
   startTime: string | null
   group: string | null
+  flexible: boolean
+  promoCode: string | null
+  ambassadorCode: boolean
+  /** « Nom ×2 » per option bought, empty when none. */
+  upsells: string[]
   checkedIn: boolean
   cancelledAt: string | null
   paymentStatus: string | null
@@ -25,6 +30,10 @@ const HEADER = [
   'sas',
   'depart',
   'groupe',
+  'flexible',
+  'code_promo',
+  'code_ambassadeur',
+  'options',
   'check_in',
   'statut',
   'paiement',
@@ -58,6 +67,10 @@ export const toParticipantsCsv = (rows: ParticipantCsvRow[]): string =>
         row.waveIndex,
         row.startTime,
         row.group,
+        row.flexible ? 'oui' : 'non',
+        row.promoCode,
+        row.promoCode ? (row.ambassadorCode ? 'oui' : 'non') : null,
+        row.upsells.join(' | '),
         row.checkedIn ? 'oui' : 'non',
         row.cancelledAt ? 'annulée' : 'active',
         row.paymentStatus,

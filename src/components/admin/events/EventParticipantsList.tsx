@@ -11,6 +11,7 @@ import {
   type EventParticipantRow,
   type EventParticipantSort,
   type EventParticipantSexFilter,
+  type EventParticipantYesNoFilter,
   type EventParticipantStatusFilter,
 } from '@/app/api/admin/events/participantsQueries'
 import { CancelRegistrationDialog } from './CancelRegistrationDialog'
@@ -33,6 +34,7 @@ import {
 } from '@/lib/shared/presentation/participantSex'
 import { Badge } from '@/components/ui/badge'
 import { orderStatusLabel } from '@/lib/admin/ordersList'
+import { RegistrationExtrasBadges } from '@/components/admin/ui/RegistrationExtrasBadges'
 import { RefundedBadge } from '@/components/admin/ui/RefundedBadge'
 import { Button } from '@/components/ui/button'
 import {
@@ -74,6 +76,8 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
   const [ticketId, setTicketId] = useState<string | null>(initialUrlState.ticketId)
   const [wave, setWave] = useState<string | null>(initialUrlState.wave)
   const [sex, setSex] = useState<EventParticipantSexFilter>(initialUrlState.sex)
+  const [flexible, setFlexible] = useState<EventParticipantYesNoFilter>(initialUrlState.flexible)
+  const [ambassador, setAmbassador] = useState<EventParticipantYesNoFilter>(initialUrlState.ambassador)
   const [sort, setSort] = useState<EventParticipantSort>(initialUrlState.sort)
   const [direction, setDirection] = useState<'asc' | 'desc'>(initialUrlState.direction)
   const [limit, setLimit] = useState(initialUrlState.limit)
@@ -127,6 +131,16 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
     setSex(value as EventParticipantSexFilter)
   }
 
+  const changeFlexible = (value: string) => {
+    resetPagination()
+    setFlexible(value as EventParticipantYesNoFilter)
+  }
+
+  const changeAmbassador = (value: string) => {
+    resetPagination()
+    setAmbassador(value as EventParticipantYesNoFilter)
+  }
+
   const changeSort = (value: string) => {
     resetPagination()
     setSort(value as EventParticipantSort)
@@ -146,6 +160,8 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
     setTicketId((current) => current === next.ticketId ? current : next.ticketId)
     setWave((current) => current === next.wave ? current : next.wave)
     setSex((current) => current === next.sex ? current : next.sex)
+    setFlexible((current) => current === next.flexible ? current : next.flexible)
+    setAmbassador((current) => current === next.ambassador ? current : next.ambassador)
     setSort((current) => current === next.sort ? current : next.sort)
     setDirection((current) => current === next.direction ? current : next.direction)
     setLimit((current) => current === next.limit ? current : next.limit)
@@ -155,15 +171,15 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
   }, [eventId, searchParams])
 
   useEffect(() => {
-    const next = writeParticipantUrlState(searchParams, { checkIn, status, ticketId, wave, sex, sort, direction, cursor, limit, selectedId: selectedParticipantId })
+    const next = writeParticipantUrlState(searchParams, { checkIn, status, ticketId, wave, sex, flexible, ambassador, sort, direction, cursor, limit, selectedId: selectedParticipantId })
     const current = searchParams.toString()
     if (next === current) return
     router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false })
-  }, [checkIn, cursor, direction, limit, pathname, router, searchParams, selectedParticipantId, sex, sort, status, ticketId, wave])
+  }, [ambassador, checkIn, cursor, direction, flexible, limit, pathname, router, searchParams, selectedParticipantId, sex, sort, status, ticketId, wave])
 
   const params = useMemo(
-    () => ({ eventId, cursor, direction, limit, query: deferredSearch || undefined, checkIn, status, ticketId, wave, sex, sort }),
-    [checkIn, cursor, deferredSearch, direction, eventId, limit, sex, sort, status, ticketId, wave],
+    () => ({ eventId, cursor, direction, limit, query: deferredSearch || undefined, checkIn, status, ticketId, wave, sex, flexible, ambassador, sort }),
+    [ambassador, checkIn, cursor, deferredSearch, direction, eventId, flexible, limit, sex, sort, status, ticketId, wave],
   )
   const { data, error, isLoading, isFetching, refetch } = useEventParticipants(params)
   const { data: options } = useEventParticipantOptions(eventId)
@@ -241,6 +257,26 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
       ],
     },
     {
+      id: 'flexible',
+      label: 'Billet flexible',
+      value: flexible === 'all' ? '' : flexible,
+      allLabel: 'Flexible ou non',
+      options: [
+        { value: 'yes', label: 'Avec option flexible' },
+        { value: 'no', label: 'Sans option flexible' },
+      ],
+    },
+    {
+      id: 'ambassador',
+      label: 'Code ambassadeur',
+      value: ambassador === 'all' ? '' : ambassador,
+      allLabel: 'Avec ou sans code ambassadeur',
+      options: [
+        { value: 'yes', label: 'Avec code ambassadeur' },
+        { value: 'no', label: 'Sans code ambassadeur' },
+      ],
+    },
+    {
       id: 'sort',
       label: 'Trier par',
       value: sort,
@@ -283,6 +319,12 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
       mobile: 'summary',
       header: 'Billet',
       cell: (participant) => <><p>{participant.ticket.name ?? '—'}</p><p className="text-xs text-muted-foreground">{participant.ticket.operations.status === 'unconfigured' ? 'Règles à configurer' : participant.ticket.operations.departureMode === 'wave' ? 'Départ par SAS' : participant.ticket.operations.departureMode === 'fixed' ? 'Départ fixe' : 'Aucun départ géré'}</p></>,
+    },
+    {
+      id: 'extras',
+      mobile: 'summary',
+      header: 'Options et code',
+      cell: (participant) => <RegistrationExtrasBadges flexibleCount={participant.extras.flexible ? 1 : 0} promoCodes={participant.extras.promo ? [participant.extras.promo] : []} upsells={participant.extras.upsells} />,
     },
     { id: 'bib', mobile: 'detail', header: 'Dossard', cell: (participant) => participant.registration.bibNumber ?? '—' },
     {
@@ -386,6 +428,8 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
           if (filterId === 'ticket') changeTicket(value)
           if (filterId === 'wave') changeWave(value)
           if (filterId === 'sex') changeSex(value || 'all')
+          if (filterId === 'flexible') changeFlexible(value || 'all')
+          if (filterId === 'ambassador') changeAmbassador(value || 'all')
           if (filterId === 'sort') changeSort(value as EventParticipantSort)
           if (filterId === 'direction') {
             resetPagination()
@@ -444,6 +488,9 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
               <div><p className="text-muted-foreground">Inscription</p><p className="break-all font-mono text-xs">{participant.id}</p></div>
               <div><p className="text-muted-foreground">Billet</p><p>{participant.ticket.name ?? '—'}</p></div>
               <div><p className="text-muted-foreground">Dossard</p><p>{participant.registration.bibNumber ?? '—'}</p></div>
+              <div><p className="text-muted-foreground">Billet flexible</p><p>{participant.extras.flexible ? 'Oui' : 'Non'}</p></div>
+              <div><p className="text-muted-foreground">Code promo</p><p>{participant.extras.promo ? `${participant.extras.promo.code}${participant.extras.promo.isAmbassador ? ' (ambassadeur)' : ''}` : 'Aucun'}</p></div>
+              <div className="sm:col-span-2"><p className="text-muted-foreground">Options achetées</p><p>{participant.extras.upsells.length > 0 ? participant.extras.upsells.map(({ name, quantity }) => (quantity > 1 ? `${name} ×${quantity}` : name)).join(', ') : 'Aucune'}</p></div>
               <div><p className="text-muted-foreground">Départ</p><p>{participant.departure.startTime ? `${formatDate(participant.departure.startTime)} · SAS ${participant.departure.waveIndex ?? '—'}` : '—'}</p></div>
               <div><p className="text-muted-foreground">Groupe</p><p>{participant.group ?? 'Aucun'}</p></div>
               <div><p className="text-muted-foreground">Paiement</p><p>{participant.payment ? `${orderStatusLabel(participant.payment.status)} · ${formatAmount(participant.payment.amountCents, participant.payment.currency)}` : '—'}</p></div>
