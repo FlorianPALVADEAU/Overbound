@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveTicketOperationsProfile } from '@/lib/tickets/operationsProfile'
 import { PARTICIPANT_SEXES, type ParticipantSex } from '@/lib/checkout/participantSex'
 import { formatProfileName } from '@/lib/account/profile'
+import { EMPTY_EXTRAS, loadRegistrationExtras, type RegistrationExtras } from './registrationExtras'
 
 type Admin = Pick<SupabaseClient, 'from'>
 
@@ -16,12 +17,16 @@ export const participantFiltersSchema = z.object({
   wave: z.union([z.literal('none'), z.coerce.number().int().min(1).max(99)]).optional(),
   /** A sex, or `none` for bibs whose sex was never recorded. */
   sex: z.enum([...PARTICIPANT_SEXES, 'none']).optional(),
+  /** Bibs bought with (`yes`) or without (`no`) the flexible option. */
+  flexible: z.enum(['yes', 'no']).optional(),
+  /** Bibs bought with (`yes`) or without (`no`) an ambassador promo code. */
+  ambassador: z.enum(['yes', 'no']).optional(),
 })
 
 export type ParticipantFilters = z.infer<typeof participantFiltersSchema>
 
 export const PARTICIPANT_COLUMNS =
-  'id, user_id, ticket_id, order_id, email, checked_in, claim_status, approval_status, created_at, start_time, wave_index, cancelled_at, cancellation_reason, bib_number, paid_ticket_cents, sex'
+  'id, user_id, ticket_id, order_id, email, checked_in, claim_status, approval_status, created_at, start_time, wave_index, cancelled_at, cancellation_reason, bib_number, paid_ticket_cents, sex, flexible_refund, promotional_code_id'
 
 export interface ParticipantRegistrationRow {
   id: string
@@ -40,8 +45,11 @@ export interface ParticipantRegistrationRow {
   bib_number: number | null
   paid_ticket_cents: number | null
   sex: ParticipantSex | null
+  flexible_refund: boolean | null
+  promotional_code_id: string | null
 }
 
+const NO_MATCH_UUID = '00000000-0000-0000-0000-000000000000'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Characters that would change the meaning of a PostgREST `or(...)` filter. */
@@ -53,6 +61,7 @@ interface FilterChain {
   is(column: string, value: null): FilterChain
   not(column: string, operator: string, value: null): FilterChain
   or(filters: string): FilterChain
+  in(column: string, values: readonly string[]): FilterChain
 }
 
 /**
@@ -63,6 +72,8 @@ export function applyParticipantFilters<Query>(
   query: Query,
   filters: ParticipantFilters,
   userIdsMatchingName: readonly string[] = [],
+  /** From `loadAmbassadorPromoCodeIds`; only read when the ambassador filter is set. */
+  ambassadorCodeIds: readonly string[] = [],
 ): Query {
   // The PostgREST builder types are too deep to constrain here; the cast is local to this function.
   let next = query as unknown as FilterChain
@@ -75,6 +86,14 @@ export function applyParticipantFilters<Query>(
   else if (typeof filters.wave === 'number') next = next.eq('wave_index', filters.wave)
   if (filters.sex === 'none') next = next.is('sex', null)
   else if (filters.sex) next = next.eq('sex', filters.sex)
+
+  if (filters.flexible) next = next.eq('flexible_refund', filters.flexible === 'yes')
+  if (filters.ambassador === 'yes') {
+    // No ambassador code exists: match nothing rather than send an empty `in ()`.
+    next = next.in('promotional_code_id', ambassadorCodeIds.length > 0 ? ambassadorCodeIds : [NO_MATCH_UUID])
+  } else if (filters.ambassador === 'no' && ambassadorCodeIds.length > 0) {
+    next = next.or(`promotional_code_id.is.null,promotional_code_id.not.in.(${ambassadorCodeIds.join(',')})`)
+  }
 
   const term = filters.query ? sanitizeSearchTerm(filters.query) : ''
   if (term) {
@@ -121,6 +140,8 @@ export interface ParticipantRecord {
   }
   departure: { startTime: string | null; waveIndex: number | null }
   group: string | null
+  /** Flexible option, promo code used and options bought with this bib. */
+  extras: RegistrationExtras
   payment: { orderId: string | null; status: string | null; amountCents: number | null; currency: string | null } | null
 }
 
@@ -153,7 +174,7 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
   const profileIds = unique(registrations.map((row) => row.user_id))
   const orderIds = unique(registrations.map((row) => row.order_id))
 
-  const [ticketsResult, profilesResult, membershipsResult, ordersResult] = await Promise.all([
+  const [ticketsResult, profilesResult, membershipsResult, ordersResult, extras] = await Promise.all([
     ticketIds.length
       ? admin.from('tickets').select('id, name, operations_config').in('id', ticketIds)
       : Promise.resolve({ data: [] as TicketLookup[], error: null }),
@@ -166,6 +187,7 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
     orderIds.length
       ? admin.from('orders').select('id, status, amount_total, currency').in('id', orderIds)
       : Promise.resolve({ data: [] as OrderLookup[], error: null }),
+    loadRegistrationExtras(admin, registrations),
   ])
 
   for (const [resource, result] of Object.entries({
@@ -216,6 +238,7 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
       },
       departure: { startTime: registration.start_time, waveIndex: registration.wave_index },
       group: registration.user_id ? groups.get(registration.user_id) ?? null : null,
+      extras: extras.get(registration.id) ?? EMPTY_EXTRAS,
       payment: order
         ? { orderId: order.id, status: order.status ?? null, amountCents: order.amount_total ?? null, currency: order.currency ?? null }
         : null,

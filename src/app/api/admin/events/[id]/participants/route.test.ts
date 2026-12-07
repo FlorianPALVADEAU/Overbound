@@ -29,6 +29,8 @@ function createAdminMock() {
       created_at: '2026-09-15T08:00:00.000Z',
       start_time: '2026-09-20T10:00:00.000Z',
       wave_index: 2,
+      flexible_refund: true,
+      promotional_code_id: null,
     },
   ]
 
@@ -61,6 +63,9 @@ function createAdminMock() {
       }
       if (table === 'orders') {
         return lookup([{ id: registrations[0].order_id, status: 'paid', amount_total: 4900, currency: 'eur' }])
+      }
+      if (table === 'registration_upsells') {
+        return lookup([{ registration_id: REGISTRATION_ID, name: 'T-shirt', quantity: 1 }])
       }
       throw new Error(`Unexpected table: ${table}`)
     }),
@@ -98,6 +103,7 @@ describe('GET /api/admin/events/[id]/participants', () => {
           participant: { name: 'Camille Martin', email: 'runner@example.com', accountStatus: 'claimed' },
           ticket: { name: 'Course 20 km', operations: { status: 'configured', departureMode: 'wave' } },
           group: 'Les loups',
+          extras: { flexible: true, promo: null, upsells: [{ name: 'T-shirt', quantity: 1 }] },
           payment: { status: 'paid', amountCents: 4900, currency: 'eur' },
         },
       ],

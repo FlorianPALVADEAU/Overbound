@@ -10,6 +10,10 @@ const row = (patch: Partial<ParticipantCsvRow> = {}): ParticipantCsvRow => ({
   waveIndex: 3,
   startTime: '2027-09-12T08:00:00Z',
   group: 'Acme',
+  flexible: false,
+  promoCode: null,
+  ambassadorCode: false,
+  upsells: [],
   checkedIn: false,
   cancelledAt: null,
   paymentStatus: 'paid',
@@ -23,7 +27,7 @@ describe('toParticipantsCsv', () => {
   it('writes a header and one line per registration', () => {
     const lines = toParticipantsCsv([row(), row({ id: 'reg-2' })]).split('\n')
     expect(lines).toHaveLength(3)
-    expect(lines[0]).toBe('inscription,nom,email,billet,sexe,sas,depart,groupe,check_in,statut,paiement,montant,devise,inscrit_le')
+    expect(lines[0]).toBe('inscription,nom,email,billet,sexe,sas,depart,groupe,flexible,code_promo,code_ambassadeur,options,check_in,statut,paiement,montant,devise,inscrit_le')
     expect(lines[1]).toContain('"55.00","EUR"')
   })
 
@@ -32,6 +36,13 @@ describe('toParticipantsCsv', () => {
     expect(known).toContain('"Ranked","homme","3"')
     const [, unknown] = toParticipantsCsv([row({ sex: null })]).split('\n')
     expect(unknown).toContain('"Ranked","","3"')
+  })
+
+  it('writes the flexible option, the promo code, whether it is an ambassador code, and the options', () => {
+    const [, line] = toParticipantsCsv([row({ flexible: true, promoCode: 'AMB10', ambassadorCode: true, upsells: ['T-shirt ×2', 'Photos'] })]).split('\n')
+    expect(line).toContain('"Acme","oui","AMB10","oui","T-shirt ×2 | Photos"')
+    const [, plain] = toParticipantsCsv([row()]).split('\n')
+    expect(plain).toContain('"Acme","non","","",""')
   })
 
   it('marks cancelled and checked-in bibs', () => {

@@ -8,6 +8,8 @@ export interface AdminOrdersParams {
   status?: OrderListStatus | null
   query?: string
   eventId?: string | null
+  flexible?: boolean
+  ambassador?: boolean
 }
 
 export interface AdminOrdersPage {
@@ -21,13 +23,15 @@ async function fetchAdminOrders(params: AdminOrdersParams): Promise<AdminOrdersP
   if (params.status) search.set('status', params.status)
   if (params.query?.trim()) search.set('query', params.query.trim())
   if (params.eventId) search.set('event', params.eventId)
+  if (params.flexible) search.set('flexible', 'yes')
+  if (params.ambassador) search.set('ambassador', 'yes')
   const response = await axiosClient.get<AdminOrdersPage>(`/admin/orders?${search.toString()}`)
   return response.data
 }
 
 export const useAdminOrders = (params: AdminOrdersParams) =>
   useQuery<AdminOrdersPage, Error>({
-    queryKey: ['admin', 'orders', params.cursor ?? null, params.limit ?? 50, params.status ?? '', params.query ?? '', params.eventId ?? ''],
+    queryKey: ['admin', 'orders', params.cursor ?? null, params.limit ?? 50, params.status ?? '', params.query ?? '', params.eventId ?? '', params.flexible ?? false, params.ambassador ?? false],
     queryFn: () => fetchAdminOrders(params),
     placeholderData: keepPreviousData,
   })

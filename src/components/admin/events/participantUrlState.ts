@@ -3,6 +3,7 @@ export type ParticipantCheckIn = 'all' | 'checked_in' | 'not_checked_in'
 export type ParticipantDirection = 'asc' | 'desc'
 export type ParticipantStatus = 'all' | 'active' | 'cancelled'
 export type ParticipantSexFilter = 'all' | 'homme' | 'femme' | 'none'
+export type ParticipantYesNoFilter = 'all' | 'yes' | 'no'
 
 export interface ParticipantUrlState {
   eventId?: string
@@ -14,6 +15,8 @@ export interface ParticipantUrlState {
   /** A SAS number as text, or `none`. */
   wave: string | null
   sex: ParticipantSexFilter
+  flexible: ParticipantYesNoFilter
+  ambassador: ParticipantYesNoFilter
   cursor: string | null
   limit: number
   selectedId: string | null
@@ -32,6 +35,8 @@ export const DEFAULT_PARTICIPANT_URL_STATE: Omit<ParticipantUrlState, 'eventId'>
   ticketId: null,
   wave: null,
   sex: 'all',
+  flexible: 'all',
+  ambassador: 'all',
   cursor: null,
   limit: 50,
   selectedId: null,
@@ -39,6 +44,7 @@ export const DEFAULT_PARTICIPANT_URL_STATE: Omit<ParticipantUrlState, 'eventId'>
 
 const LIMITS = new Set([25, 50, 100])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const yesNo = (value: string | null): ParticipantYesNoFilter => (value === 'yes' || value === 'no' ? value : 'all')
 const WAVE = /^(none|[1-9][0-9]?)$/
 
 /**
@@ -69,6 +75,8 @@ export function parseParticipantUrlState(
     ticketId: ticketId && UUID.test(ticketId) ? ticketId : null,
     wave: wave && WAVE.test(wave) ? wave : null,
     sex: sex === 'homme' || sex === 'femme' || sex === 'none' ? sex : DEFAULT_PARTICIPANT_URL_STATE.sex,
+    flexible: yesNo(searchParams.get('flexible')),
+    ambassador: yesNo(searchParams.get('ambassador')),
     cursor: searchParams.get('cursor') || null,
     limit: LIMITS.has(limit) ? limit : DEFAULT_PARTICIPANT_URL_STATE.limit,
     selectedId: searchParams.get('selected') || null,
@@ -77,7 +85,7 @@ export function parseParticipantUrlState(
 
 export function writeParticipantUrlState(
   searchParams: SearchParamsLike,
-  state: Pick<ParticipantUrlState, 'sort' | 'direction' | 'checkIn' | 'status' | 'ticketId' | 'wave' | 'sex' | 'cursor' | 'limit' | 'selectedId'>,
+  state: Pick<ParticipantUrlState, 'sort' | 'direction' | 'checkIn' | 'status' | 'ticketId' | 'wave' | 'sex' | 'flexible' | 'ambassador' | 'cursor' | 'limit' | 'selectedId'>,
 ): string {
   const next = new URLSearchParams(searchParams.toString())
 
@@ -101,6 +109,12 @@ export function writeParticipantUrlState(
 
   if (state.sex === DEFAULT_PARTICIPANT_URL_STATE.sex) next.delete('sex')
   else next.set('sex', state.sex)
+
+  if (state.flexible === 'all') next.delete('flexible')
+  else next.set('flexible', state.flexible)
+
+  if (state.ambassador === 'all') next.delete('ambassador')
+  else next.set('ambassador', state.ambassador)
 
   if (state.cursor) next.set('cursor', state.cursor)
   else next.delete('cursor')

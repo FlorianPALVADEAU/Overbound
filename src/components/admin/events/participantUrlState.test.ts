@@ -21,6 +21,8 @@ describe('participant URL state', () => {
       ticketId: null,
       wave: null,
       sex: 'all',
+      flexible: 'all',
+      ambassador: 'all',
       cursor: 'abc',
       limit: 100,
       selectedId: 'registration-1',
@@ -45,6 +47,8 @@ describe('participant URL state', () => {
         ticketId: null,
         wave: null,
         sex: 'all',
+        flexible: 'all',
+        ambassador: 'all',
         cursor: 'next-page',
         limit: 100,
         selectedId: 'registration-1',
@@ -80,5 +84,12 @@ describe('participant URL state', () => {
     const withSex = writeParticipantUrlState(new URLSearchParams(), { ...DEFAULT_PARTICIPANT_URL_STATE, sex: 'homme' })
     expect(withSex).toBe('sex=homme')
     expect(writeParticipantUrlState(new URLSearchParams('sex=homme'), { ...DEFAULT_PARTICIPANT_URL_STATE, sex: 'all' })).toBe('')
+  })
+
+  it('keeps the flexible and ambassador filters in the URL', () => {
+    expect(parseParticipantUrlState(new URLSearchParams('flexible=yes&ambassador=no'))).toMatchObject({ flexible: 'yes', ambassador: 'no' })
+    expect(parseParticipantUrlState(new URLSearchParams('flexible=x&ambassador='))).toMatchObject({ flexible: 'all', ambassador: 'all' })
+    expect(writeParticipantUrlState(new URLSearchParams(), { ...DEFAULT_PARTICIPANT_URL_STATE, flexible: 'no', ambassador: 'yes' })).toBe('flexible=no&ambassador=yes')
+    expect(writeParticipantUrlState(new URLSearchParams('flexible=yes'), DEFAULT_PARTICIPANT_URL_STATE)).toBe('')
   })
 })

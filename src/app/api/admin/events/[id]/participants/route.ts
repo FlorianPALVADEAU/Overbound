@@ -15,6 +15,7 @@ import {
   participantFiltersSchema,
   type ParticipantRegistrationRow,
 } from '@/lib/admin/participantsQuery'
+import { loadAmbassadorPromoCodeIds } from '@/lib/admin/registrationExtras'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 
 const routeParamsSchema = z.object({ id: z.string().uuid() })
@@ -81,10 +82,12 @@ export async function GET(
     }
 
     const nameMatches = await findUserIdsByName(admin, filters.query)
+    const ambassadorCodeIds = filters.ambassador ? await loadAmbassadorPromoCodeIds(admin) : []
     let registrationsQuery = applyParticipantFilters(
       admin.from('registrations').select(PARTICIPANT_COLUMNS, { count: 'exact' }).eq('event_id', eventId),
       filters,
       nameMatches,
+      ambassadorCodeIds,
     )
 
     if (decodedCursor && cursorValue) {

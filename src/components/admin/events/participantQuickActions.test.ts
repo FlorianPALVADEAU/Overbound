@@ -9,6 +9,7 @@ const participant = (departureMode: 'wave' | 'fixed', ticketId: string | null = 
   ticket: { id: ticketId, name: 'Trail', operations: { status: 'configured', departureMode } },
   departure: { startTime: null, waveIndex: null },
   group: null,
+  extras: { flexible: false, promo: null, upsells: [] },
   payment: null,
 })
 
