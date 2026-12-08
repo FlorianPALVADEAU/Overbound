@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
-import { AlertCircle, Clock, Eye } from 'lucide-react'
+import { AlertCircle, CheckCircle, Clock, Eye } from 'lucide-react'
 import axiosClient from '@/app/api/axiosClient'
 import { useAdminEventWaves } from '@/app/api/admin/events/eventsQueries'
 import type { EventParticipantRow } from '@/app/api/admin/events/participantsQueries'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export type WaveChangePreview = {
@@ -41,6 +42,7 @@ export type WaveChangePreview = {
 interface WaveChangePreviewPanelProps {
   eventId: string
   participant: EventParticipantRow
+  onConfirmed?: () => void
 }
 
 const formatDate = (value: string | null) => value
@@ -53,12 +55,16 @@ const groupLabels: Record<WaveChangePreview['impacts']['group'], string> = {
   blocked_by_anchor: 'Bloqué par l’ancre du groupe',
 }
 
-export function WaveChangePreviewPanel({ eventId, participant }: WaveChangePreviewPanelProps) {
+export function WaveChangePreviewPanel({ eventId, participant, onConfirmed }: WaveChangePreviewPanelProps) {
   const { data: waves = [], isLoading: wavesLoading } = useAdminEventWaves(eventId, participant.ticket.id)
   const [targetWaveIndex, setTargetWaveIndex] = useState('')
   const [preview, setPreview] = useState<WaveChangePreview | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const supportsWaveChanges = participant.ticket.operations.status === 'configured'
     && participant.ticket.operations.departureMode === 'wave'
 
@@ -66,6 +72,9 @@ export function WaveChangePreviewPanel({ eventId, participant }: WaveChangePrevi
     setTargetWaveIndex('')
     setPreview(null)
     setError(null)
+    setReason('')
+    setConfirmed(false)
+    setSubmitError(null)
   }, [participant.id])
 
   const targetWave = useMemo(
@@ -78,6 +87,8 @@ export function WaveChangePreviewPanel({ eventId, participant }: WaveChangePrevi
     setLoading(true)
     setError(null)
     setPreview(null)
+    setConfirmed(false)
+    setSubmitError(null)
     try {
       const response = await axiosClient.post<{ preview: WaveChangePreview }>(
         `/admin/events/${eventId}/participants/${participant.id}/change-wave/preview`,
@@ -94,13 +105,42 @@ export function WaveChangePreviewPanel({ eventId, participant }: WaveChangePrevi
     }
   }
 
+  const confirm = async () => {
+    if (!preview || !preview.allowed || !reason.trim()) return
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      await axiosClient.post(
+        `/admin/events/${eventId}/participants/${participant.id}/change-wave/confirm`,
+        {
+          commandId: crypto.randomUUID(),
+          waveIndex: preview.target.waveIndex,
+          reason: reason.trim(),
+          expectedWaveIndex: preview.registration.currentWaveIndex,
+          expectedStartTime: preview.registration.currentStartTime,
+        },
+      )
+      setConfirmed(true)
+      setPreview(null)
+      setReason('')
+      onConfirmed?.()
+    } catch (requestError) {
+      const message = axios.isAxiosError(requestError)
+        ? (requestError.response?.data as { error?: string } | undefined)?.error
+        : null
+      setSubmitError(message || 'La confirmation a échoué. Aucune modification fiable n’a été confirmée.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <section className="space-y-3 rounded-xl border bg-muted/20 p-4" aria-labelledby="wave-preview-title">
       <div className="flex items-start gap-2">
         <Eye className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <div>
           <h3 id="wave-preview-title" className="font-medium">Prévisualiser un changement de SAS</h3>
-          <p className="text-xs text-muted-foreground">Lecture seule : aucune inscription ni capacité ne sera modifiée.</p>
+          <p className="text-xs text-muted-foreground">Lecture seule : aucune inscription ni capacité ne sera modifiée avant votre confirmation.</p>
         </div>
       </div>
       {!supportsWaveChanges ? (
@@ -125,6 +165,12 @@ export function WaveChangePreviewPanel({ eventId, participant }: WaveChangePrevi
           </div>
           {targetWave ? <p className="text-xs text-muted-foreground">SAS actuelle : {participant.departure.waveIndex ?? 'non attribuée'} · cible : SAS {targetWave.wave_index}</p> : null}
           {error ? <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert> : null}
+          {confirmed ? (
+            <Alert aria-label="Changement de SAS confirmé">
+              <CheckCircle className="h-4 w-4 text-success" aria-hidden="true" />
+              <AlertDescription>Le SAS a été changé. Les compteurs ont été recalculés et l’opération a été auditée.</AlertDescription>
+            </Alert>
+          ) : null}
           {preview ? (
             <div className="space-y-3 rounded-md border bg-background p-3 text-sm">
               <div className="grid gap-2 sm:grid-cols-2">
@@ -138,7 +184,25 @@ export function WaveChangePreviewPanel({ eventId, participant }: WaveChangePrevi
               </div>
               {preview.blockers.length > 0 ? <div className="space-y-1 text-sm text-destructive"><p className="font-medium">Changement bloqué</p>{preview.blockers.map((blocker) => <p key={blocker}>• {blocker}</p>)}</div> : null}
               {preview.warnings.length > 0 ? <div className="space-y-1 text-sm text-warning"><p className="font-medium">Points d’attention</p>{preview.warnings.map((warning) => <p key={warning}>• {warning}</p>)}</div> : null}
-              <Button type="button" disabled className="w-full" title="La confirmation sera activée dans un lot ultérieur">Confirmation indisponible pour le moment</Button>
+              {preview.allowed ? (
+                <div className="space-y-1">
+                  <label htmlFor="wave-change-reason" className="text-xs font-medium">Motif (obligatoire)</label>
+                  <Textarea
+                    id="wave-change-reason"
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    placeholder="Pourquoi cette inscription change de SAS ?"
+                    maxLength={1000}
+                    rows={2}
+                  />
+                  <p className="text-xs text-muted-foreground">Le motif est conservé dans la trace d’audit.</p>
+                </div>
+              ) : null}
+              {submitError ? <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{submitError}</AlertDescription></Alert> : null}
+              <Button type="button" className="w-full" disabled={!preview.allowed || !reason.trim() || submitting} onClick={confirm}>
+                {submitting ? <Clock className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                {submitting ? 'Confirmation…' : `Confirmer le passage en SAS ${preview.target.waveIndex}`}
+              </Button>
             </div>
           ) : null}
         </>

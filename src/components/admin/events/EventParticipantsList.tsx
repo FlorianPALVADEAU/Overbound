@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   participantsExportUrl,
   useEventParticipantOptions,
@@ -181,6 +182,7 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
     () => ({ eventId, cursor, direction, limit, query: deferredSearch || undefined, checkIn, status, ticketId, wave, sex, flexible, ambassador, sort }),
     [ambassador, checkIn, cursor, deferredSearch, direction, eventId, flexible, limit, sex, sort, status, ticketId, wave],
   )
+  const queryClient = useQueryClient()
   const { data, error, isLoading, isFetching, refetch } = useEventParticipants(params)
   const { data: options } = useEventParticipantOptions(eventId)
   const participants = useMemo(() => data?.participants ?? [], [data])
@@ -498,7 +500,7 @@ export function EventParticipantsList({ eventId }: EventParticipantsListProps) {
               {cancelled ? <div className="sm:col-span-2"><p className="text-muted-foreground">Annulée le {formatDate(participant.registration.cancelledAt ?? null)}</p><p>{participant.registration.cancellationReason ?? 'Motif non renseigné'}</p></div> : null}
             </div>
             {selectedPreview === 'ticket' ? <TicketChangePreviewPanel eventId={eventId} participant={participant} /> : null}
-            {selectedPreview === 'wave' ? <WaveChangePreviewPanel eventId={eventId} participant={participant} /> : null}
+            {selectedPreview === 'wave' ? <WaveChangePreviewPanel eventId={eventId} participant={participant} onConfirmed={() => void queryClient.invalidateQueries({ queryKey: ['admin', 'events', eventId] })} /> : null}
           </div>
         }}
       />

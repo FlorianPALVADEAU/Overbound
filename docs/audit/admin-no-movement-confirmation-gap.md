@@ -1,27 +1,28 @@
-# Confirmation `NO_MOVEMENT` — gap de contrat
+# Confirmation `NO_MOVEMENT` : état du contrat
+
+Mis à jour le 2026-12-08. Le gap décrit dans la version précédente est comblé : les deux confirmations sans mouvement financier sont implémentées.
 
 ## État
 
-La route `POST /api/admin/events/:eventId/participants/:registrationId/change-ticket/confirm` est volontairement bloquée en `501 Not Implemented`.
+| Opération | Route | RPC | Migration |
+|---|---|---|---|
+| Changement de billet | `POST /api/admin/events/:eventId/participants/:registrationId/change-ticket/confirm` | `admin_confirm_ticket_change` | `20260919160109_admin_operation_commands.sql`, redéfinie par `20260920172444_ticket_scoped_event_waves.sql` |
+| Changement de SAS | `POST /api/admin/events/:eventId/participants/:registrationId/change-wave/confirm` | `admin_confirm_wave_change` | `20261208120000_admin_confirm_wave_change.sql` (écrite, **à appliquer manuellement après relecture, avant le déploiement du code**) |
 
-Cette réponse est une protection : l’activation d’une correction sans mouvement financier nécessite une garantie d’idempotence et une trace d’audit atomique. Le dépôt actuel ne fournit pas encore ce contrat.
+## Contrat respecté
 
-## Constats vérifiés
+1. Registre append-only `admin_operation_commands` : `organization_id`, `event_id`, `registration_id`, `command_id`, `operation_kind` (`CHANGE_TICKET` ou `CHANGE_WAVE`), variante, motif, acteur, `request_hash`, statut, timestamps.
+2. Contrainte unique `(organization_id, command_id)`. Un même `command_id` avec un autre payload est refusé (23505). Un rejeu identique renvoie le résultat enregistré.
+3. Mutation métier et audit dans la même transaction de la RPC.
+4. RLS activée, `EXECUTE` et écritures réservés à `service_role`.
+5. Snapshots `before_snapshot` et `after_snapshot` (billet, SAS, position, capacité, heure de départ).
+6. Revalidation serveur avant écriture : état attendu (40001 si l'inscription a changé depuis l'aperçu), capacité, SAS fermée, ancre de groupe, mode de départ du billet, cutoff J-1.
 
-- `admin_request_logs` est un journal de requêtes générique qui peut conserver corps, query string, email et IP. Il ne constitue pas un audit métier minimisé.
-- Aucun stockage versionné de commande ne garantit l’unicité de `(organization_id, command_id)` ou le rejet d’un même `command_id` réutilisé avec un payload différent.
-- La migration `20260915_admin_change_registration_ticket.sql` expose les RPC de mutation uniquement à `service_role` et ne prend ni `command_id`, ni motif, ni snapshot d’audit.
-- Une confirmation directe par `PATCH`, RPC existant ou simple insertion dans `admin_request_logs` ne respecterait donc pas FDR-0010.
+## Limites connues
 
-## Contrat à déployer avant activation
+- Le cutoff J-1 est vérifié dans la route, pas dans la RPC. Un rejeu d'une commande déjà réussie après J-1 reçoit un 422 au lieu du résultat enregistré.
+- Le statut `FAILED` n'est jamais persisté : une erreur annule la transaction, donc la ligne `PENDING` aussi.
+- Seule la variante `NO_MOVEMENT` existe. Les variantes avec mouvement financier restent hors périmètre (422).
+- La RPC `admin_confirm_wave_change` n'a pas encore été exécutée contre la base cible : la tester sur la base de dev, dans une transaction annulée, avant la production.
 
-Le prochain lot doit fournir, après vérification Supabase cible :
-
-1. un registre append-only de commandes avec `organization_id`, `event_id`, `registration_id`, `command_id`, variante, motif, approbateur, payload canonique haché, état et timestamps ;
-2. une contrainte unique sur l’organisation et `command_id` ;
-3. une transaction atomique mutation métier + audit, avec rejeu idempotent et conflit explicite si le payload diffère ;
-4. des policies RLS et grants minimaux vérifiés dans l’environnement cible ;
-5. un snapshot minimal avant/après permettant une restauration opératoire ;
-6. une revalidation serveur du preview, du prix historique, du format/groupe/SAS et du cutoff J-1 avant écriture.
-
-Le module `src/lib/admin/noMovementConfirmation.ts` contient uniquement le garde-fou pur (motif, expiration, version et cutoff). Il ne persiste rien et ne doit pas être interprété comme une autorisation de mutation.
+Le module `src/lib/admin/noMovementConfirmation.ts` contient le garde-fou pur (motif, expiration, version, cutoff). Il ne persiste rien.
