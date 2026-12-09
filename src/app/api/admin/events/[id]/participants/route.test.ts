@@ -64,6 +64,15 @@ function createAdminMock() {
       if (table === 'orders') {
         return lookup([{ id: registrations[0].order_id, status: 'paid', amount_total: 4900, currency: 'eur' }])
       }
+      if (table === 'registration_signatures') {
+        const rows = [
+          {
+            registration_id: REGISTRATION_ID,
+            signature_data: JSON.stringify({ participant: { firstName: 'Léa', lastName: 'Durand', birthDate: '1990-01-01' } }),
+          },
+        ]
+        return { select: vi.fn().mockReturnValue({ in: vi.fn().mockReturnValue({ order: vi.fn().mockResolvedValue({ data: rows, error: null }) }) }) }
+      }
       if (table === 'registration_upsells') {
         return lookup([{ registration_id: REGISTRATION_ID, name: 'T-shirt', quantity: 1 }])
       }
@@ -100,7 +109,8 @@ describe('GET /api/admin/events/[id]/participants', () => {
       participants: [
         {
           id: REGISTRATION_ID,
-          participant: { name: 'Camille Martin', email: 'runner@example.com', accountStatus: 'claimed' },
+          // The name typed for the bib (waiver), not the buyer's account name.
+          participant: { name: 'Léa DURAND', email: 'runner@example.com', accountStatus: 'claimed' },
           ticket: { name: 'Course 20 km', operations: { status: 'configured', departureMode: 'wave' } },
           group: 'Les loups',
           extras: { flexible: true, promo: null, upsells: [{ name: 'T-shirt', quantity: 1 }] },

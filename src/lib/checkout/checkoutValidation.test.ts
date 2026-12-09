@@ -112,6 +112,24 @@ describe('validateCheckout', () => {
     })
   })
 
+  it('refuses the same person twice on one order, but allows a shared email', () => {
+    const result = validateCheckout(
+      input({
+        ticketCount: 3,
+        participants: [
+          participant({ id: 'p1' }),
+          participant({ id: 'p2' }),
+          participant({ id: 'p3', firstName: 'Léa', lastName: 'Durand' }),
+        ],
+      }),
+    )
+    expect(result.isValid).toBe(false)
+    expect(result.participantErrors.p1?.lastName).toBeUndefined()
+    expect(result.participantErrors.p2?.lastName).toMatch(/déjà inscrite/)
+    expect(result.participantErrors.p3).toEqual({})
+    expect(result.firstInvalidId).toContain('p2')
+  })
+
   it('refuses a malformed email', () => {
     const result = validateCheckout(input({ participants: [participant({ email: 'camille@' })] }))
     expect(result.participantErrors['participant-1']?.email).toBe('Adresse email invalide.')

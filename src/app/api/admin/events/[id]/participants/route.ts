@@ -11,6 +11,7 @@ import {
   PARTICIPANT_COLUMNS,
   applyParticipantFilters,
   enrichParticipants,
+  findRegistrationIdsByHolderName,
   findUserIdsByName,
   participantFiltersSchema,
   type ParticipantRegistrationRow,
@@ -82,12 +83,14 @@ export async function GET(
     }
 
     const nameMatches = await findUserIdsByName(admin, filters.query)
+    const holderMatches = await findRegistrationIdsByHolderName(admin, eventId, filters.query)
     const ambassadorCodeIds = filters.ambassador ? await loadAmbassadorPromoCodeIds(admin) : []
     let registrationsQuery = applyParticipantFilters(
       admin.from('registrations').select(PARTICIPANT_COLUMNS, { count: 'exact' }).eq('event_id', eventId),
       filters,
       nameMatches,
       ambassadorCodeIds,
+      holderMatches,
     )
 
     if (decodedCursor && cursorValue) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyParticipantFilters, participantFiltersSchema } from './participantsQuery'
+import { applyParticipantFilters, holderNamePatterns, participantFiltersSchema } from './participantsQuery'
 
 /** Records the PostgREST calls the filters make, in order. */
 const recorder = () => {
@@ -66,5 +66,28 @@ describe('participant flexible and ambassador filters', () => {
 
   it('rejects unknown values', () => {
     expect(participantFiltersSchema.safeParse({ flexible: 'maybe' }).success).toBe(false)
+  })
+})
+
+describe('search by participant name', () => {
+  it('matches a single word on first or last name', () => {
+    expect(holderNamePatterns('dupont')).toEqual(['%"firstName":"dupont%', '%"lastName":"dupont%'])
+  })
+
+  it('tries every first/last split, in both orders', () => {
+    expect(holderNamePatterns('Jean Dupont')).toEqual([
+      '%"firstName":"Jean%"lastName":"Dupont%',
+      '%"firstName":"Dupont%"lastName":"Jean%',
+    ])
+  })
+
+  it('drops characters that would change the pattern', () => {
+    expect(holderNamePatterns('al"%')).toEqual(['%"firstName":"al%', '%"lastName":"al%'])
+  })
+
+  it('adds the bibs found by name to the search clause', () => {
+    const { chain, calls } = recorder()
+    applyParticipantFilters(chain, participantFiltersSchema.parse({ query: 'dupont' }), [], [], ['r1', 'r2'])
+    expect(calls).toEqual([['or', 'email.ilike.%dupont%,id.in.(r1,r2)']])
   })
 })

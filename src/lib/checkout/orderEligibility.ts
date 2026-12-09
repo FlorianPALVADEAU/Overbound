@@ -2,10 +2,13 @@ import { isOpenFormatTicket } from '@/lib/openSas'
 import { ticketUsesWaveSelection } from '@/lib/tickets/operationsProfile'
 import { isPlausibleEmail, missingMinorContacts, type MinorContacts } from './minorContacts'
 import { isParticipantSex, type ParticipantSex } from './participantSex'
+import { DUPLICATE_PARTICIPANT_MESSAGE, duplicateParticipantIndexes } from './duplicateParticipants'
 import { ageRefusalMessage, classifyParticipantAge } from './participantAge'
 
 interface EligibilityParticipant extends MinorContacts {
   ticketId: string
+  firstName?: string
+  lastName?: string
   /** Empty means the buyer's account address is used for the ticket. */
   email?: string
   birthDate?: string
@@ -66,8 +69,10 @@ export const checkOrderEligibility = (
   participants: readonly EligibilityParticipant[],
   { eventDate, minimumAge, tickets, hasGroupAnchor }: EligibilityContext,
 ): string | null => {
+  const duplicates = duplicateParticipantIndexes(participants)
   for (const [index, participant] of participants.entries()) {
     const label = `Participant ${index + 1}`
+    if (duplicates.has(index)) return `${label} : ${DUPLICATE_PARTICIPANT_MESSAGE}`
     const ticket = tickets.find((item) => item.id === participant.ticketId)
     const admission = admitParticipant(participant, ticket, { eventDate, minimumAge })
     if (!admission.admitted) return `${label} : ${admission.reason}`

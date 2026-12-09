@@ -113,3 +113,16 @@ describe('checkOrderEligibility, edition open from 16', () => {
     expect(checkOrderEligibility([{ ticketId: 'open', birthDate: '2010-09-13', ...minorContacts, selectedWaveIndex: 2 }], edition16)).toContain('16 ans')
   })
 })
+
+describe('checkOrderEligibility duplicates', () => {
+  it('refuses the same name twice before any charge', () => {
+    const base = { ticketId: 't', birthDate: '1990-01-01', sex: 'homme' as const, firstName: 'Jean', lastName: 'Dupont' }
+    const result = checkOrderEligibility([base, { ...base }], {
+      eventDate: '2027-04-24T06:00:00.000Z',
+      minimumAge: 18,
+      tickets: [{ id: 't', name: 'Ranked' }],
+      hasGroupAnchor: true,
+    })
+    expect(result).toMatch(/^Participant 2 : .*déjà inscrite/)
+  })
+})

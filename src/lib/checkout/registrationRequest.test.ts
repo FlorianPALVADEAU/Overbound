@@ -58,6 +58,8 @@ describe('buildPaymentIntentRequest', () => {
     expect(body.participants?.[0]).toEqual({
       ticketId: 'open',
       flexible: false,
+      firstName: 'Camille',
+      lastName: 'Martin',
       birthDate: '1990-05-04',
       sex: 'femme',
       selectedWaveIndex: 3,

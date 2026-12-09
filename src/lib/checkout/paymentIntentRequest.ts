@@ -19,6 +19,9 @@ export const paymentIntentRequestSchema = z.object({
       z.object({
         ticketId: z.string().min(1),
         flexible: z.boolean().optional(),
+        /** Checked for repeats before payment, never sent to Stripe. */
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
         birthDate: z.string().optional(),
         /** Checked before payment, never sent to Stripe: the sex for the rankings, and the minor contacts. */
         sex: participantSexSchema.optional(),
@@ -96,6 +99,8 @@ export const buildPaymentIntentRequest = (
   participants: draft.participants.map((participant) => ({
     ticketId: participant.ticketId,
     flexible: participant.flexible === true,
+    firstName: participant.firstName,
+    lastName: participant.lastName,
     birthDate: participant.birthDate,
     sex: participant.sex,
     guardianName: participant.guardianName,

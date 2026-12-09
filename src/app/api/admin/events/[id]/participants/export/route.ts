@@ -8,6 +8,7 @@ import {
   PARTICIPANT_COLUMNS,
   applyParticipantFilters,
   enrichParticipants,
+  findRegistrationIdsByHolderName,
   findUserIdsByName,
   participantFiltersSchema,
   type ParticipantRegistrationRow,
@@ -37,6 +38,7 @@ const handleGet = async (request: NextRequest, { params }: { params: Promise<{ i
     const filters = parsedFilters.data
     const admin = supabaseAdmin()
     const nameMatches = await findUserIdsByName(admin, filters.query)
+    const holderMatches = await findRegistrationIdsByHolderName(admin, eventId, filters.query)
     const ambassadorCodeIds = filters.ambassador ? await loadAmbassadorPromoCodeIds(admin) : []
 
     const rows: ParticipantRegistrationRow[] = []
@@ -46,6 +48,7 @@ const handleGet = async (request: NextRequest, { params }: { params: Promise<{ i
         filters,
         nameMatches,
         ambassadorCodeIds,
+        holderMatches,
       )
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })

@@ -4,6 +4,7 @@ import { CONSENT_FIELD_IDS, FLEXIBLE_SECTION_ID, participantFieldId, TICKETS_SEC
 import { isParticipantOffered, isTshirtSize, type TshirtOffer } from '@/lib/tshirtOffer'
 import { isPlausibleEmail, MINOR_CONTACT_FIELDS } from './minorContacts'
 import { isParticipantSex } from './participantSex'
+import { DUPLICATE_PARTICIPANT_MESSAGE, duplicateParticipantIndexes } from './duplicateParticipants'
 import { ageRefusalMessage, classifyParticipantAge } from './participantAge'
 
 export const REQUIRED_MESSAGE = 'Ce champ est obligatoire.'
@@ -100,8 +101,13 @@ const consentErrorsOf = (input: CheckoutValidationInput) => {
 /** Every rule the visitor must meet before paying, with the first field to fix. */
 export const validateCheckout = (input: CheckoutValidationInput): CheckoutValidation => {
   const ticketsValid = input.ticketCount > 0
+  const duplicates = duplicateParticipantIndexes(input.participants)
   const participantErrors = Object.fromEntries(
-    input.participants.map((participant, index) => [participant.id, participantErrorsOf(participant, input, index)]),
+    input.participants.map((participant, index) => {
+      const errors = participantErrorsOf(participant, input, index)
+      if (duplicates.has(index)) errors.lastName = DUPLICATE_PARTICIPANT_MESSAGE
+      return [participant.id, errors]
+    }),
   )
   const participantsValid =
     input.participants.length === input.ticketCount &&

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveTicketOperationsProfile } from '@/lib/tickets/operationsProfile'
 import { PARTICIPANT_SEXES, type ParticipantSex } from '@/lib/checkout/participantSex'
 import { formatProfileName } from '@/lib/account/profile'
+import { formatParticipantName, parseParticipantFromSignature } from '@/lib/account/participant'
 import { EMPTY_EXTRAS, loadRegistrationExtras, type RegistrationExtras } from './registrationExtras'
 
 type Admin = Pick<SupabaseClient, 'from'>
@@ -74,6 +75,8 @@ export function applyParticipantFilters<Query>(
   userIdsMatchingName: readonly string[] = [],
   /** From `loadAmbassadorPromoCodeIds`; only read when the ambassador filter is set. */
   ambassadorCodeIds: readonly string[] = [],
+  /** From `findRegistrationIdsByHolderName`: bibs whose participant name, typed at checkout, matches the search. */
+  registrationIdsMatchingName: readonly string[] = [],
 ): Query {
   // The PostgREST builder types are too deep to constrain here; the cast is local to this function.
   let next = query as unknown as FilterChain
@@ -99,6 +102,7 @@ export function applyParticipantFilters<Query>(
   if (term) {
     const clauses = [`email.ilike.%${term}%`]
     if (UUID.test(term)) clauses.push(`id.eq.${term}`)
+    if (registrationIdsMatchingName.length > 0) clauses.push(`id.in.(${registrationIdsMatchingName.join(',')})`)
     if (userIdsMatchingName.length > 0) clauses.push(`user_id.in.(${userIdsMatchingName.join(',')})`)
     next = next.or(clauses.join(','))
   }
@@ -115,6 +119,52 @@ export async function findUserIdsByName(admin: Admin, query: string | undefined)
     return []
   }
   return (data ?? []).map((profile: { id: string }) => profile.id)
+}
+
+const HOLDER_NAME_LIMIT = 500
+
+/**
+ * `signature_data` JSON patterns that match a typed name: the first words are the first name, the rest the last
+ * name, every split tried. A single word matches either field. Prefix matches, like a name search should.
+ */
+export const holderNamePatterns = (term: string): string[] => {
+  const words = term.replace(/["\\%]/g, ' ').split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  if (words.length === 1) return [`%"firstName":"${words[0]}%`, `%"lastName":"${words[0]}%`]
+  return words.slice(1).map((_, index) => {
+    const first = words.slice(0, index + 1).join(' ')
+    const last = words.slice(index + 1).join(' ')
+    return `%"firstName":"${first}%"lastName":"${last}%`
+  }).concat(words.slice(1).map((_, index) => {
+    // « DUPONT Jean »: last name typed first.
+    const last = words.slice(0, index + 1).join(' ')
+    const first = words.slice(index + 1).join(' ')
+    return `%"firstName":"${first}%"lastName":"${last}%`
+  }))
+}
+
+/**
+ * Bibs of the event whose participant name matches the search. The name of each bib lives in the signed waiver,
+ * the account profile being only the buyer's: searching profiles alone finds every bib of an order or none.
+ */
+export async function findRegistrationIdsByHolderName(admin: Admin, eventId: string, query: string | undefined): Promise<string[]> {
+  const term = query ? sanitizeSearchTerm(query) : ''
+  if (term.length < 2) return []
+  const ids = new Set<string>()
+  for (const pattern of holderNamePatterns(term)) {
+    const { data, error } = await admin
+      .from('registration_signatures')
+      .select('registration_id, registrations!inner(event_id)')
+      .eq('registrations.event_id', eventId)
+      .ilike('signature_data', pattern)
+      .limit(HOLDER_NAME_LIMIT)
+    if (error) {
+      console.error('[admin participants] holder name search failed', error)
+      continue
+    }
+    for (const row of (data ?? []) as Array<{ registration_id: string }>) ids.add(row.registration_id)
+  }
+  return [...ids]
 }
 
 export interface ParticipantRecord {
@@ -168,13 +218,19 @@ interface OrderLookup {
 
 const unique = (values: Array<string | null>) => [...new Set(values.filter((value): value is string => Boolean(value)))]
 
+interface SignatureLookup {
+  registration_id: string
+  signature_data: string | null
+}
+
 /** Joins tickets, account names, groups and orders onto a page of registrations. */
 export async function enrichParticipants(admin: Admin, registrations: ParticipantRegistrationRow[]): Promise<ParticipantRecord[]> {
   const ticketIds = unique(registrations.map((row) => row.ticket_id))
   const profileIds = unique(registrations.map((row) => row.user_id))
   const orderIds = unique(registrations.map((row) => row.order_id))
 
-  const [ticketsResult, profilesResult, membershipsResult, ordersResult, extras] = await Promise.all([
+  const registrationIds = registrations.map((row) => row.id)
+  const [ticketsResult, profilesResult, membershipsResult, ordersResult, signaturesResult, extras] = await Promise.all([
     ticketIds.length
       ? admin.from('tickets').select('id, name, operations_config').in('id', ticketIds)
       : Promise.resolve({ data: [] as TicketLookup[], error: null }),
@@ -187,6 +243,14 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
     orderIds.length
       ? admin.from('orders').select('id, status, amount_total, currency').in('id', orderIds)
       : Promise.resolve({ data: [] as OrderLookup[], error: null }),
+    registrationIds.length
+      ? admin
+          .from('registration_signatures')
+          .select('registration_id, signature_data')
+          // Oldest first: a transfer's signature (newer) wins over the buyer's.
+          .in('registration_id', registrationIds)
+          .order('signed_at', { ascending: true })
+      : Promise.resolve({ data: [] as SignatureLookup[], error: null }),
     loadRegistrationExtras(admin, registrations),
   ])
 
@@ -195,6 +259,7 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
     profiles: profilesResult,
     groups: membershipsResult,
     orders: ordersResult,
+    signatures: signaturesResult,
   })) {
     if (result.error) console.error(`[admin participants] ${resource} lookup error`, result.error)
   }
@@ -207,6 +272,12 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
       return [membership.profile_id, group?.name ?? null] as const
     }),
   )
+  // The name typed for each bib lives in the signed waiver; the account profile is only the buyer.
+  const holderNames = new Map<string, string>()
+  for (const row of (signaturesResult.data as SignatureLookup[] | null ?? [])) {
+    const holder = parseParticipantFromSignature(row.signature_data)
+    if (holder) holderNames.set(row.registration_id, formatParticipantName(holder))
+  }
   const orders = new Map((ordersResult.data as OrderLookup[] | null ?? []).map((order) => [order.id, order]))
 
   return registrations.map((registration) => {
@@ -216,7 +287,7 @@ export async function enrichParticipants(admin: Admin, registrations: Participan
     return {
       id: registration.id,
       participant: {
-        name: registration.user_id ? profiles.get(registration.user_id) ?? null : null,
+        name: holderNames.get(registration.id) ?? (registration.user_id ? profiles.get(registration.user_id) ?? null : null),
         email: registration.email,
         accountStatus: registration.user_id ? 'claimed' : 'guest',
       },
