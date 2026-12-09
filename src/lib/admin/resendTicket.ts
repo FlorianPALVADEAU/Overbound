@@ -52,7 +52,7 @@ export async function resendRegistrationTicket(params: {
   const { data: registration, error } = await admin
     .from('registrations')
     .select(
-      'id, email, user_id, qr_code_token, cancelled_at, start_time, wave_index, bib_number, event:events(title, date, location), ticket:tickets(name), profile:profiles(first_name, last_name)',
+      'id, email, user_id, qr_code_token, cancelled_at, start_time, wave_index, bib_number, event:events(title, date, location), ticket:tickets(name)',
     )
     .eq('id', registrationId)
     .maybeSingle()
@@ -63,7 +63,18 @@ export async function resendRegistrationTicket(params: {
 
   const event = firstRelation<{ title: string | null; date: string | null; location: string | null }>(registration.event)
   const ticket = firstRelation<{ name: string | null }>(registration.ticket)
-  const profile = firstRelation<{ first_name: string | null; last_name: string | null }>(registration.profile)
+  // registrations.user_id references auth.users, not profiles: no embed is possible, and the
+  // two profiles foreign keys (guarantor, minor papers) would make an embed ambiguous.
+  let profile: { first_name: string | null; last_name: string | null } | null = null
+  if (registration.user_id) {
+    const { data: profileRow, error: profileError } = await admin
+      .from('profiles')
+      .select('first_name, last_name')
+      .eq('id', registration.user_id as string)
+      .maybeSingle()
+    if (profileError) throw profileError
+    profile = profileRow as typeof profile
+  }
 
   const qrUrl = await params.resolveQrUrl(registration.qr_code_token as string, siteUrl)
   const result = await params.send({

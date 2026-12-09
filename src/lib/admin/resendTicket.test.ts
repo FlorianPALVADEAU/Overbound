@@ -12,12 +12,19 @@ const row = (patch: Record<string, unknown> = {}) => ({
   bib_number: 42,
   event: { title: 'Overbound', date: '2027-09-12T08:00:00Z', location: 'Saint-Quentin' },
   ticket: { name: 'Ranked' },
-  profile: { first_name: 'Ana', last_name: 'Martin' },
   ...patch,
 })
 
-const admin = (data: unknown) =>
-  ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data, error: null }) }) }) }) }) as never
+const profileRow = { first_name: 'Ana', last_name: 'Martin' }
+
+const admin = (data: unknown, profile: unknown = profileRow) =>
+  ({
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: table === 'profiles' ? profile : data, error: null }) }),
+      }),
+    }),
+  }) as never
 
 const deps = () => ({
   siteUrl: 'https://site.test',
@@ -43,6 +50,20 @@ describe('resendRegistrationTicket', () => {
         manageUrl: 'https://site.test/account/tickets?ticket=reg-1',
       }),
     )
+  })
+
+  it('reads the participant name from profiles by user_id, not from an embed on registrations', async () => {
+    const d = deps()
+    const select = vi.fn()
+    const from = vi.fn((table: string) => ({
+      select: (columns: string) => {
+        select(table, columns)
+        return { eq: () => ({ maybeSingle: async () => ({ data: table === 'profiles' ? profileRow : row(), error: null }) }) }
+      },
+    }))
+    await resendRegistrationTicket({ admin: { from } as never, registrationId: 'reg-1', ...d })
+    expect(select).toHaveBeenCalledWith('registrations', expect.not.stringContaining('profiles'))
+    expect(select).toHaveBeenCalledWith('profiles', 'first_name, last_name')
   })
 
   it('refuses a cancelled bib', async () => {
