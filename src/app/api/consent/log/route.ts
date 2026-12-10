@@ -10,7 +10,7 @@ const consentLogBodySchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const parsed = consentLogBodySchema.safeParse(await request.json())
+    const parsed = consentLogBodySchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) {
       return NextResponse.json({ error: 'Requête invalide' }, { status: 400 })
     }

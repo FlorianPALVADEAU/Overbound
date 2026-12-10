@@ -9,8 +9,8 @@ import { validateUnsubscribeToken } from '@/lib/email/unsubscribe'
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { token } = body
+    const body: unknown = await request.json().catch(() => null)
+    const token = typeof body === 'object' && body !== null ? (body as { token?: unknown }).token : undefined
 
     if (!token || typeof token !== 'string') {
       return NextResponse.json(

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { escapeLike } from '@/lib/db/escapeLike'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { AMBASSADOR_LINK_SELECT, checkPromoQuota, isAmbassadorPromoRow, isTierExclusiveCode, promoRejectionMessage } from '@/lib/orderPricing'
 
@@ -13,7 +14,7 @@ const validateBodySchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const parsed = validateBodySchema.safeParse(await request.json())
+    const parsed = validateBodySchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) {
       return NextResponse.json({ error: 'Code promo ou événement manquant.' }, { status: 400 })
     }
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
         ${AMBASSADOR_LINK_SELECT}
       `,
       )
-      .ilike('code', normalizedCode)
+      .ilike('code', escapeLike(normalizedCode))
       .maybeSingle()
 
     if (error || !promotionalCode) {

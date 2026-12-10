@@ -11,6 +11,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { sendReceiptEmail, sendTicketEmail } from '@/lib/email'
 import { notifyAmbassadorRewardsForOrder } from '@/lib/ambassadors/rewardsNotifications'
 import { resolveQrImageUrl } from '@/lib/qrcode/upload'
+import { escapeLike } from '@/lib/db/escapeLike'
 import { REGULATION_VERSION } from '@/constants/registration'
 import { keepHealthDataWithConsent } from '@/lib/legal/healthData'
 import { fingerprintWaiver } from '@/lib/legal/waiverDocument'
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     const fbpCookie = request.cookies.get('_fbp')?.value ?? null
     const fbcCookie = request.cookies.get('_fbc')?.value ?? null
 
-    const parsedBody = createRegistrationRequestSchema.safeParse(await request.json())
+    const parsedBody = createRegistrationRequestSchema.safeParse(await request.json().catch(() => null))
     if (!parsedBody.success) {
       return NextResponse.json({ error: 'Paramètres manquants.' }, { status: 400 })
     }
@@ -367,7 +368,7 @@ export async function POST(request: NextRequest) {
       const { data: promoRecord } = await admin
         .from('promotional_codes')
         .select('id')
-        .ilike('code', appliedCode)
+        .ilike('code', escapeLike(appliedCode))
         .maybeSingle()
 
       if (promoRecord?.id) {
@@ -383,7 +384,7 @@ export async function POST(request: NextRequest) {
       const { data: ambassadorPromo } = await admin
         .from('promotional_codes')
         .select(`id, ${AMBASSADOR_LINK_SELECT}`)
-        .ilike('code', ambassadorReferralCandidate)
+        .ilike('code', escapeLike(ambassadorReferralCandidate))
         .maybeSingle()
 
       const isAmbassadorCode = isAmbassadorPromoRow(ambassadorPromo)

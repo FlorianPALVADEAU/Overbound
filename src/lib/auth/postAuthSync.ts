@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/supabase/server'
+import { escapeLike } from '@/lib/db/escapeLike'
 import { syncProviderAvatar } from '@/lib/account/avatarStorage'
 import { profileNameFromUserMetadata } from '@/lib/account/profile'
 
@@ -124,7 +125,7 @@ async function linkEmailSubscriptionsToUser(user: User, profile: ProfileRow | nu
     .from('list_subscriptions')
     .select('id, list_id, subscribed, subscribed_at, first_name, last_name')
     .is('user_id', null)
-    .ilike('email', email)
+    .ilike('email', escapeLike(email))
 
   if (emailSubscriptionsError) {
     throw emailSubscriptionsError
