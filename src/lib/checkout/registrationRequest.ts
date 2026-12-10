@@ -9,7 +9,8 @@ export const isSignedDraft = (draft: RegistrationDraft): draft is SignedDraft =>
 interface PaymentReference {
   /** Stripe PaymentIntent id, or the `free_…` id of an order with nothing to pay. */
   paymentIntentId: string
-  freeOrderMetadata?: Record<string, string>
+  /** Server-signed grant of a free order (see orderBinding.ts). */
+  freeOrderToken?: string
 }
 
 /** Options of the draft as the APIs expect them: assignments by participant position, not id. */
@@ -54,5 +55,5 @@ export const buildRegistrationRequest = (draft: SignedDraft, payment: PaymentRef
     signedAt: draft.signature.signedAt,
   },
   disclaimer: draft.disclaimer,
-  ...(payment.freeOrderMetadata ? { freeOrderMetadata: payment.freeOrderMetadata } : {}),
+  ...(payment.freeOrderToken ? { freeOrderToken: payment.freeOrderToken } : {}),
 })

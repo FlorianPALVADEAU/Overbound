@@ -38,6 +38,7 @@ import { validateUpsellQuantities } from '@/lib/upsells/quantity'
 import { buildReceiptBreakdown } from '@/lib/email/receiptBreakdown'
 import { readRequestAssignments, validateUpsellAssignments } from '@/lib/upsells/assignments'
 import { CGV_VERSION } from '@/constants/legalVersions'
+import { FREE_ORDER_ID_PATTERN, orderFingerprint, paidIntentMatchesOrder, verifyFreeOrder } from '@/lib/checkout/orderBinding'
 import { firstNameFromUserMetadata, splitFullName } from '@/lib/account/profile'
 
 export const runtime = 'nodejs'
@@ -68,14 +69,11 @@ export async function POST(request: NextRequest) {
       ticketSelections,
       participants,
       upsells,
-      promoCode,
-      promoCodes,
-      ambassadorReferralCode = null,
       groupId = null,
       signatureImage,
       signatureMetadata,
       disclaimer,
-      freeOrderMetadata = null,
+      freeOrderToken,
     } = parsedBody.data
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://overbound-race.com'
@@ -106,7 +104,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
     }
 
-    const isFreeOrder = typeof paymentIntentId === 'string' && paymentIntentId.startsWith('free_')
+    const isFreeOrder = FREE_ORDER_ID_PATTERN.test(paymentIntentId)
+    // The order the request asks for. It must be the one the server priced (pentest CAND-09).
+    const orderShape = {
+      eventId,
+      userId,
+      participantTicketIds: participants.map((participant) => participant.ticketId),
+      upsells,
+    }
 
     // Verify PaymentIntent is successful (or synthesize for free orders)
     let paymentIntent: {
@@ -120,7 +125,19 @@ export async function POST(request: NextRequest) {
     }
 
     if (isFreeOrder) {
-      const meta = freeOrderMetadata || {}
+      const grant = verifyFreeOrder(
+        freeOrderToken,
+        { id: paymentIntentId, fingerprint: orderFingerprint(orderShape), now: Date.now() },
+        process.env.CHECKOUT_SIGNING_SECRET,
+      )
+      if (!grant.ok) {
+        console.warn('[registrations/create] free order refused', { reason: grant.reason, userId })
+        return NextResponse.json(
+          { error: grant.reason === 'expired' ? 'Commande expirée, recommence le paiement.' : 'Commande gratuite invalide.' },
+          { status: grant.reason === 'missing_secret' ? 503 : 403 },
+        )
+      }
+      const meta = grant.metadata
       paymentIntent = {
         id: paymentIntentId,
         status: 'succeeded',
@@ -149,6 +166,10 @@ export async function POST(request: NextRequest) {
           )
         }
         return NextResponse.json({ error: 'Paiement non confirmé' }, { status: 400 })
+      }
+      if (!paidIntentMatchesOrder((stripeIntent.metadata || {}) as Record<string, string>, orderShape)) {
+        console.warn('[registrations/create] order does not match the paid PaymentIntent', { paymentIntentId, userId })
+        return NextResponse.json({ error: 'La commande ne correspond pas au paiement.' }, { status: 403 })
       }
       paymentIntent = {
         id: stripeIntent.id,
@@ -328,9 +349,10 @@ export async function POST(request: NextRequest) {
 
     const discountApplied = Number(paymentIntent.metadata?.discount_applied || 0) || 0
 
+    // Codes come from the server-written order metadata only: a code added to the
+    // request after payment must not attach a promotion or an ambassador.
     const promoCodesFromMetadata = paymentIntent.metadata?.promo_codes || null
     const promoCodeFromMetadata = paymentIntent.metadata?.promo_code || null
-    const fallbackPayloadCodes = Array.isArray(promoCodes) ? promoCodes : []
     const normalizedPromoCodes = [...new Set([
       ...(typeof promoCodesFromMetadata === 'string'
         ? promoCodesFromMetadata.split(',').map((value) => value.trim().toUpperCase()).filter((value) => value.length > 0)
@@ -338,10 +360,6 @@ export async function POST(request: NextRequest) {
       ...(typeof promoCodeFromMetadata === 'string' && promoCodeFromMetadata.trim().length > 0
         ? [promoCodeFromMetadata.trim().toUpperCase()]
         : []),
-      ...fallbackPayloadCodes
-        .map((value) => String(value ?? '').trim().toUpperCase())
-        .filter((value) => value.length > 0),
-      ...(typeof promoCode === 'string' && promoCode.trim().length > 0 ? [promoCode.trim().toUpperCase()] : []),
     ])]
 
     const promotionalCodeIds = new Set<string>()
@@ -358,11 +376,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ambassadorReferralFromMetadata = paymentIntent.metadata?.ambassador_referral_code || null
-    const ambassadorReferralCandidate = (
-      typeof ambassadorReferralCode === 'string' && ambassadorReferralCode.trim().length > 0
-        ? ambassadorReferralCode
-        : ambassadorReferralFromMetadata
-    )?.trim().toUpperCase() || null
+    const ambassadorReferralCandidate = ambassadorReferralFromMetadata?.trim().toUpperCase() || null
 
     let ambassadorReferralPromoId: string | null = null
     if (ambassadorReferralCandidate) {

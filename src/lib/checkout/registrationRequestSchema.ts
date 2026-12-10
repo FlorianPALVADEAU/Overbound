@@ -27,7 +27,9 @@ export const registrationParticipantSchema = z.object({
 })
 
 export const createRegistrationRequestSchema = z.object({
-  paymentIntentId: z.string(),
+  // A Stripe PaymentIntent id or a server-issued free order id: the value also
+  // goes into a PostgREST filter, so nothing else is accepted.
+  paymentIntentId: z.string().regex(/^(pi_[A-Za-z0-9]{8,64}|free_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/),
   eventId: z.string(),
   userId: z.string(),
   ticketSelections: z.array(z.object({ ticketId: z.string(), quantity: z.number() })).default([]),
@@ -50,7 +52,8 @@ export const createRegistrationRequestSchema = z.object({
       minorAttestation: z.boolean().optional(),
     })
     .default({ read: false, accepted: false, rulebookAccepted: false }),
-  freeOrderMetadata: z.record(z.string(), z.string()).nullable().optional(),
+  /** Signed by /api/stripe/create-payment-intent; client-sent order metadata is never read. */
+  freeOrderToken: z.string().max(8000).optional(),
 })
 
 export type CreateRegistrationRequest = z.input<typeof createRegistrationRequestSchema>

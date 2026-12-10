@@ -76,7 +76,7 @@ export function useCheckoutSubmission(args: CheckoutSubmissionArgs) {
         const payment = args.preparedPayment ?? (await args.preparePayment(signed))
         if (payment.kind === 'free') {
           const outcome = await createRegistrations(
-            buildRegistrationRequest(signed, { paymentIntentId: payment.paymentIntentId, freeOrderMetadata: payment.freeOrderMetadata }),
+            buildRegistrationRequest(signed, { paymentIntentId: payment.paymentIntentId, freeOrderToken: payment.freeOrderToken }),
           )
           if (!outcome.ok) return setMessage({ type: 'error', text: outcome.message })
           args.onOrderPlaced?.()

@@ -1,7 +1,9 @@
 import { readdirSync, statSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { resolveImageSource } from './imageSource'
+import { REMOTE_IMAGE_PATTERNS, resolveImageSource } from './imageSource'
+
+const SUPABASE_HOST = REMOTE_IMAGE_PATTERNS.find((pattern) => pattern.hostname.endsWith('.supabase.co'))?.hostname
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -34,9 +36,9 @@ describe('resolveImageSource', () => {
     expect(resolveImageSource('https://overbound-race.com/images/a.avif').src).toBe('/images/a.webp')
   })
 
-  it('accepts allowlisted remote hosts, including wildcard subdomains', () => {
+  it('accepts allowlisted remote hosts and the Supabase project of this deployment', () => {
     expect(
-      resolveImageSource('https://abc.supabase.co/storage/v1/object/public/obstacles/x.jpg').optimizable,
+      resolveImageSource(`https://${SUPABASE_HOST}/storage/v1/object/public/obstacles/x.jpg`).optimizable,
     ).toBe(true)
     expect(resolveImageSource('https://cdn.sanity.io/images/p/d/x.jpg').optimizable).toBe(true)
   })
@@ -48,6 +50,16 @@ describe('resolveImageSource', () => {
     })
     expect(resolveImageSource('https://abc.supabase.co/storage/v1/object/sign/x.jpg').optimizable).toBe(false)
     expect(resolveImageSource('//example.com/x.jpg').optimizable).toBe(false)
+  })
+
+  it('refuses another Supabase project and backslash host confusion (pentest CAND-06)', () => {
+    expect(resolveImageSource('https://abc.supabase.co/storage/v1/object/public/x.jpg').optimizable).toBe(false)
+    expect(
+      resolveImageSource('https://robohash.org\\.supabase.co/storage/v1/object/public/x.jpg').optimizable,
+    ).toBe(false)
+    expect(
+      REMOTE_IMAGE_PATTERNS.every((pattern) => !pattern.hostname.includes('*')),
+    ).toBe(true)
   })
 
   it('passes malformed URLs through without optimizing them', () => {

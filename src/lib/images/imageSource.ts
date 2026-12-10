@@ -1,11 +1,31 @@
 /**
+ * The Supabase project of this deployment, never a wildcard: with `*.supabase.co` the optimizer
+ * fetched `https://attacker\.supabase.co/...`, which the URL parser sends to another host
+ * (pentest 2026-12-10, CAND-06).
+ */
+const PRODUCTION_SUPABASE_HOST = 'lffqqthmcimksgbcbzwb.supabase.co'
+
+function supabaseStorageHost(): string {
+  try {
+    const configured = process.env.NEXT_PUBLIC_SUPABASE_URL
+    if (configured) {
+      const { hostname } = new URL(configured)
+      if (/^[a-z0-9]{20}\.supabase\.co$/.test(hostname)) return hostname
+    }
+  } catch {
+    // Malformed variable: fall back to the production project.
+  }
+  return PRODUCTION_SUPABASE_HOST
+}
+
+/**
  * Which image URLs next/image may optimize. Shared with next.config.ts so the
  * optimizer allowlist and the components that rely on it never drift apart.
  */
 export const REMOTE_IMAGE_PATTERNS = [
   { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },
   { protocol: 'https', hostname: 'cdn.sanity.io', pathname: '/images/**' },
-  { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
+  { protocol: 'https', hostname: supabaseStorageHost(), pathname: '/storage/v1/object/public/**' },
 ] as const
 
 /** Quality for photos shown behind a dark overlay; listed in next.config.ts `images.qualities`. */
@@ -47,6 +67,9 @@ export interface ImageSource {
  */
 export function resolveImageSource(url: string): ImageSource {
   if (url.startsWith('/') && !url.startsWith('//')) return { src: toResizableTwin(url), optimizable: true }
+
+  // A backslash is read as a path separator by the URL parser and moves the host (CAND-06).
+  if (url.includes('\\')) return { src: url, optimizable: false }
 
   let parsed: URL
   try {

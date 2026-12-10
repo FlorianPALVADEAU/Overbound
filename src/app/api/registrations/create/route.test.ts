@@ -24,9 +24,28 @@ const {
   qrCodeToDataURLMock: vi.fn(),
 }))
 
+// The server writes user, event and order fingerprint into every PaymentIntent it
+// creates (orderBinding.ts). Fixtures that do not set them get the values the
+// server would have written for the request under test.
 vi.mock('stripe', () => ({
   default: class StripeMock {
-    paymentIntents = { retrieve: paymentIntentsRetrieveMock }
+    paymentIntents = {
+      retrieve: async (...args: unknown[]) => {
+        const intent = await paymentIntentsRetrieveMock(...args)
+        if (!intent || typeof intent !== 'object' || !lastRequestBody) return intent
+        const body = lastRequestBody
+        const { orderFingerprint } = await import('@/lib/checkout/orderBinding')
+        return {
+          ...intent,
+          metadata: {
+            user_id: body.userId,
+            event_id: body.eventId,
+            order_fingerprint: orderFingerprint(orderShapeOf(body)),
+            ...((intent as { metadata?: Record<string, string> }).metadata ?? {}),
+          },
+        }
+      },
+    }
   },
 }))
 
@@ -62,6 +81,42 @@ vi.mock('@/lib/sentry', () => ({
 }))
 
 process.env.STRIPE_SECRET_KEY = 'sk_test_xxx'
+process.env.CHECKOUT_SIGNING_SECRET = 'test-checkout-secret'
+
+type RequestBody = Record<string, any>
+let lastRequestBody: RequestBody | null = null
+
+const orderShapeOf = (body: RequestBody) => ({
+  eventId: body.eventId,
+  userId: body.userId,
+  participantTicketIds: (body.participants ?? []).map((participant: { ticketId: string }) => participant.ticketId),
+  upsells: body.upsells ?? [],
+})
+
+const FREE_ORDER_ID = 'free_11111111-1111-4111-8111-111111111111'
+
+/**
+ * Free-order fixtures predate the signed grant: they carry the metadata the
+ * server priced. Sign it the way /api/stripe/create-payment-intent does.
+ */
+async function asServerSignedFreeOrder(body: RequestBody): Promise<RequestBody> {
+  if (body.paymentIntentId !== 'free_abc123') return body
+  const { orderFingerprint, signFreeOrder } = await import('@/lib/checkout/orderBinding')
+  const { freeOrderMetadata, ...rest } = body
+  const signed = { ...rest, paymentIntentId: FREE_ORDER_ID }
+  return {
+    ...signed,
+    freeOrderToken: signFreeOrder(
+      {
+        id: FREE_ORDER_ID,
+        fingerprint: orderFingerprint(orderShapeOf(signed)),
+        metadata: freeOrderMetadata ?? {},
+        expiresAt: Date.now() + 60_000,
+      },
+      process.env.CHECKOUT_SIGNING_SECRET!,
+    ),
+  }
+}
 
 import { POST } from './route'
 
@@ -96,7 +151,7 @@ const OPEN_TICKET_ROW = {
 
 function baseBody(overrides: Record<string, unknown> = {}) {
   return {
-    paymentIntentId: 'pi_1',
+    paymentIntentId: 'pi_TestIntent0001',
     eventId: 'event-1',
     userId: 'user-1',
     ticketSelections: [{ ticketId: 'ticket-1', quantity: 1 }],
@@ -118,11 +173,19 @@ function baseBody(overrides: Record<string, unknown> = {}) {
 }
 
 function jsonRequest(body: unknown) {
+  lastRequestBody = body as RequestBody
   const request = new Request('http://localhost/api/registrations/create', {
     method: 'POST',
     body: JSON.stringify(body),
   })
+  // Free-order fixtures are signed lazily, when the route reads the body.
+  const json = async () => {
+    const signed = await asServerSignedFreeOrder(body as RequestBody)
+    lastRequestBody = signed
+    return signed
+  }
   return Object.assign(request, {
+    json,
     cookies: { get: () => undefined },
   }) as unknown as import('next/server').NextRequest
 }
@@ -337,7 +400,7 @@ describe('POST /api/registrations/create', () => {
 
   it('returns 409 when a registration already exists for this PaymentIntent', async () => {
     paymentIntentsRetrieveMock.mockResolvedValue({
-      id: 'pi_1',
+      id: 'pi_TestIntent0001',
       status: 'succeeded',
       amount: 5000,
       currency: 'eur',
@@ -354,7 +417,7 @@ describe('POST /api/registrations/create', () => {
 
   it('fails closed when the already-registered lookup cannot run (never creates a second set of bibs)', async () => {
     paymentIntentsRetrieveMock.mockResolvedValue({
-      id: 'pi_1',
+      id: 'pi_TestIntent0001',
       status: 'succeeded',
       amount: 5000,
       currency: 'eur',
@@ -373,7 +436,7 @@ describe('POST /api/registrations/create', () => {
 
   it('returns 400 when the PaymentIntent is not confirmed', async () => {
     mockAuthedUser('user-1')
-    paymentIntentsRetrieveMock.mockResolvedValue({ id: 'pi_1', status: 'requires_payment_method' })
+    paymentIntentsRetrieveMock.mockResolvedValue({ id: 'pi_TestIntent0001', status: 'requires_payment_method' })
 
     const response = await POST(jsonRequest(baseBody()))
 
@@ -382,7 +445,7 @@ describe('POST /api/registrations/create', () => {
 
   it('returns 202 (pending) when the PaymentIntent is still processing', async () => {
     mockAuthedUser('user-1')
-    paymentIntentsRetrieveMock.mockResolvedValue({ id: 'pi_1', status: 'processing' })
+    paymentIntentsRetrieveMock.mockResolvedValue({ id: 'pi_TestIntent0001', status: 'processing' })
 
     const response = await POST(jsonRequest(baseBody()))
     const body = await response.json()
@@ -452,7 +515,7 @@ describe('POST /api/registrations/create', () => {
   it('creates a paid RANKED registration via a confirmed Stripe PaymentIntent', async () => {
     mockAuthedUser('user-1')
     paymentIntentsRetrieveMock.mockResolvedValue({
-      id: 'pi_1',
+      id: 'pi_TestIntent0001',
       status: 'succeeded',
       amount: 5000,
       currency: 'eur',
@@ -477,7 +540,7 @@ describe('POST /api/registrations/create', () => {
       { ticketId: 'ticket-1', firstName: 'Bob', lastName: 'Runner', email: 'bob@example.com', birthDate: '1992-01-15', sex: 'femme' },
     ]
     const paidIntent = {
-      id: 'pi_1',
+      id: 'pi_TestIntent0001',
       status: 'succeeded',
       amount: 5000,
       currency: 'eur',
@@ -1016,7 +1079,7 @@ describe('POST /api/registrations/create', () => {
     }
     const COMPANION_OPEN_ROW = { ...OPEN_TICKET_ROW, id: 'open-1', operations_config: { departure_mode: 'wave' } }
     const companionIntent = (metadata: Record<string, string>) => ({
-      id: 'pi_1',
+      id: 'pi_TestIntent0001',
       status: 'succeeded',
       amount: 9900,
       currency: 'eur',
@@ -1115,7 +1178,7 @@ describe('POST /api/registrations/create', () => {
       const response = await POST(
         jsonRequest(
           baseBody({
-            paymentIntentId: 'pi_1',
+            paymentIntentId: 'pi_TestIntent0001',
             disclaimer: { read: true, accepted: true, rulebookAccepted: true, minorAttestation: true },
             participants: [
               {
@@ -1185,6 +1248,155 @@ describe('POST /api/registrations/create', () => {
       const response = await POST(jsonRequest(baseBody()))
 
       expect(response.status).toBe(422)
+    })
+  })
+
+  describe('payment proof (pentest 2026-12-10, CAND-09)', () => {
+    const paidIntent = (metadata: Record<string, string> = {}) => ({
+      id: 'pi_TestIntent0001',
+      status: 'succeeded',
+      amount: 5000,
+      currency: 'eur',
+      metadata,
+      payment_method_types: ['card'],
+    })
+
+    it('refuses a forged free order without a server token (the reported exploit)', async () => {
+      mockAuthedUser('user-1')
+      const registrationInserts: Array<Record<string, unknown>> = []
+      supabaseAdminMock.mockReturnValue(createAdmin({ registrationInserts }))
+
+      const response = await POST(
+        jsonRequest(
+          baseBody({
+            paymentIntentId: 'free_1661f532-f68d-4465-ba66-94c25c3b3369',
+            promoCodes: [],
+            freeOrderMetadata: { ticket_prices: '0', discount_applied: '5999', currency: 'eur' },
+          }),
+        ),
+      )
+
+      expect(response.status).toBe(403)
+      expect(registrationInserts).toHaveLength(0)
+    })
+
+    it('refuses a free order token signed with another key', async () => {
+      mockAuthedUser('user-1')
+      const registrationInserts: Array<Record<string, unknown>> = []
+      supabaseAdminMock.mockReturnValue(createAdmin({ registrationInserts }))
+      const { orderFingerprint, signFreeOrder } = await import('@/lib/checkout/orderBinding')
+      const body = baseBody({ paymentIntentId: FREE_ORDER_ID })
+      const forged = signFreeOrder(
+        { id: FREE_ORDER_ID, fingerprint: orderFingerprint(orderShapeOf(body)), metadata: {}, expiresAt: Date.now() + 60_000 },
+        'attacker-key',
+      )
+
+      const response = await POST(jsonRequest({ ...body, freeOrderToken: forged }))
+
+      expect(response.status).toBe(403)
+      expect(registrationInserts).toHaveLength(0)
+    })
+
+    it('refuses a free order token reused for more bibs than were priced', async () => {
+      mockAuthedUser('user-1')
+      const registrationInserts: Array<Record<string, unknown>> = []
+      supabaseAdminMock.mockReturnValue(createAdmin({ registrationInserts }))
+      const { orderFingerprint, signFreeOrder } = await import('@/lib/checkout/orderBinding')
+      const priced = baseBody({ paymentIntentId: FREE_ORDER_ID })
+      const token = signFreeOrder(
+        { id: FREE_ORDER_ID, fingerprint: orderFingerprint(orderShapeOf(priced)), metadata: {}, expiresAt: Date.now() + 60_000 },
+        process.env.CHECKOUT_SIGNING_SECRET!,
+      )
+      const second = { ...priced.participants[0], firstName: 'Bob', email: 'bob@example.com' }
+
+      const response = await POST(
+        jsonRequest({ ...priced, participants: [...priced.participants, second], freeOrderToken: token }),
+      )
+
+      expect(response.status).toBe(403)
+      expect(registrationInserts).toHaveLength(0)
+    })
+
+    it('refuses an expired free order token', async () => {
+      mockAuthedUser('user-1')
+      supabaseAdminMock.mockReturnValue(createAdmin())
+      const { orderFingerprint, signFreeOrder } = await import('@/lib/checkout/orderBinding')
+      const body = baseBody({ paymentIntentId: FREE_ORDER_ID })
+      const token = signFreeOrder(
+        { id: FREE_ORDER_ID, fingerprint: orderFingerprint(orderShapeOf(body)), metadata: {}, expiresAt: Date.now() - 1 },
+        process.env.CHECKOUT_SIGNING_SECRET!,
+      )
+
+      const response = await POST(jsonRequest({ ...body, freeOrderToken: token }))
+
+      expect(response.status).toBe(403)
+    })
+
+    it('refuses a paid PaymentIntent replayed with more bibs than were paid for', async () => {
+      mockAuthedUser('user-1')
+      const { orderFingerprint } = await import('@/lib/checkout/orderBinding')
+      paymentIntentsRetrieveMock.mockResolvedValue(
+        paidIntent({ order_fingerprint: orderFingerprint(orderShapeOf(baseBody())) }),
+      )
+      const registrationInserts: Array<Record<string, unknown>> = []
+      supabaseAdminMock.mockReturnValue(createAdmin({ registrationInserts }))
+      const extra = { ...baseBody().participants[0], firstName: 'Bob', email: 'bob@example.com' }
+
+      const response = await POST(
+        jsonRequest(baseBody({ participants: [...baseBody().participants, extra] })),
+      )
+
+      expect(response.status).toBe(403)
+      expect(registrationInserts).toHaveLength(0)
+    })
+
+    it("refuses another buyer's PaymentIntent", async () => {
+      mockAuthedUser('user-1')
+      paymentIntentsRetrieveMock.mockResolvedValue(paidIntent({ user_id: 'someone-else' }))
+      const registrationInserts: Array<Record<string, unknown>> = []
+      supabaseAdminMock.mockReturnValue(createAdmin({ registrationInserts }))
+
+      const response = await POST(jsonRequest(baseBody()))
+
+      expect(response.status).toBe(403)
+      expect(registrationInserts).toHaveLength(0)
+    })
+
+    it('refuses a PaymentIntent paid for another event', async () => {
+      mockAuthedUser('user-1')
+      paymentIntentsRetrieveMock.mockResolvedValue(paidIntent({ event_id: 'event-2' }))
+      supabaseAdminMock.mockReturnValue(createAdmin())
+
+      const response = await POST(jsonRequest(baseBody()))
+
+      expect(response.status).toBe(403)
+    })
+
+    it.each(['pi_1),id.neq.(x', 'free_x', '../pi', 'pi_short'])(
+      'rejects a malformed payment id before it reaches a database filter (%s)',
+      async (paymentIntentId) => {
+        mockAuthedUser('user-1')
+        supabaseAdminMock.mockReturnValue(createAdmin())
+
+        const response = await POST(jsonRequest(baseBody({ paymentIntentId })))
+
+        expect(response.status).toBe(400)
+        expect(paymentIntentsRetrieveMock).not.toHaveBeenCalled()
+      },
+    )
+
+    it('ignores a promo or ambassador code added to the request after payment', async () => {
+      mockAuthedUser('user-1')
+      paymentIntentsRetrieveMock.mockResolvedValue(paidIntent())
+      const registrationInserts: Array<Record<string, unknown>> = []
+      supabaseAdminMock.mockReturnValue(createAdmin({ registrationInserts }))
+
+      const response = await POST(
+        jsonRequest(baseBody({ promoCodes: ['AMBASSADOR1'], ambassadorReferralCode: 'AMBASSADOR1' })),
+      )
+
+      expect(response.status).toBe(200)
+      expect(registrationInserts[0]?.promotional_code_id ?? null).toBeNull()
     })
   })
 })

@@ -15,7 +15,7 @@ import {
   LoaderIcon,
   UserIcon,
 } from 'lucide-react'
-import { resolveSafeNextPath } from '@/lib/auth/clientValidation'
+import { isSafeRelativePath, resolveSafeNextPath } from '@/lib/auth/clientValidation'
 import { AUTH_VISUALS, pickRandomAuthVisual } from '@/lib/auth/authVisuals'
 import { useAuthFlow } from '@/hooks/auth/useAuthFlow'
 
@@ -465,7 +465,7 @@ function RegisterInner() {
                 href={
                   (() => {
                     const next = searchParams.get('next')
-                    return next && next.startsWith('/')
+                    return isSafeRelativePath(next)
                       ? `/auth/login?next=${encodeURIComponent(next)}`
                       : '/auth/login'
                   })()

@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import { withSentryConfig } from '@sentry/nextjs'
 import { IMAGE_QUALITIES, REMOTE_IMAGE_PATTERNS } from './src/lib/images/imageSource'
+import { BASELINE_CSP, BASELINE_CSP_SOURCE, SECURITY_HEADERS } from './src/lib/security/securityHeaders'
 
 const nextConfig: NextConfig = {
   images: {
@@ -18,6 +19,8 @@ const nextConfig: NextConfig = {
   async headers() {
     const cache = [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }]
     return [
+      { source: '/:path*', headers: [...SECURITY_HEADERS] },
+      { source: BASELINE_CSP_SOURCE, headers: [BASELINE_CSP] },
       { source: '/images/:path*', headers: cache },
       { source: '/videos/:path*', headers: cache },
     ]
