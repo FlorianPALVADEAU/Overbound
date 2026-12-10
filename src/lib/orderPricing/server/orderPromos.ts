@@ -1,3 +1,4 @@
+import { escapeLike } from '@/lib/db/escapeLike'
 import { fail, ok, type Result } from '../types'
 import type { HttpFailure } from './httpFailure'
 import { AMBASSADOR_LINK_SELECT, type PromoPriceRow } from '../mappers'
@@ -55,7 +56,7 @@ export const loadOrderPromos = async (
 ): Promise<Result<PromoRow[], HttpFailure>> => {
   const rows: PromoRow[] = []
   for (const code of codes) {
-    const { data, error } = await supabase.from('promotional_codes').select(PROMO_COLUMNS).ilike('code', code).maybeSingle()
+    const { data, error } = await supabase.from('promotional_codes').select(PROMO_COLUMNS).ilike('code', escapeLike(code)).maybeSingle()
     const row = data as PromoRow | null
     if (error || !row || !isPromoUsableOnEvent(row, eventId, now)) {
       return fail({ status: 409, message: `Le code promo ${code} est invalide ou expiré.` })

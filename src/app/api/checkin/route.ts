@@ -12,7 +12,7 @@ const checkinBodySchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const parsed = checkinBodySchema.safeParse(await req.json())
+    const parsed = checkinBodySchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? 'Requête invalide' },

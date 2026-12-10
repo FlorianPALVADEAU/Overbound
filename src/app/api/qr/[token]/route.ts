@@ -3,6 +3,8 @@ import * as QRCode from 'qrcode'
 
 export const runtime = 'nodejs'
 
+const MAX_TOKEN_LENGTH = 200
+
 /**
  * API endpoint to generate QR codes dynamically
  * This ensures QR codes work in emails (data URLs don't work in most email clients)
@@ -14,7 +16,8 @@ export async function GET(
   try {
     const { token } = await params
 
-    if (!token || typeof token !== 'string') {
+    // Real tokens are short; a huge path would only make the encoder burn CPU for nothing.
+    if (!token || typeof token !== 'string' || token.length > MAX_TOKEN_LENGTH) {
       return new NextResponse('Invalid token', { status: 400 })
     }
 

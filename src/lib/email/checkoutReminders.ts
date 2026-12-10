@@ -3,13 +3,12 @@ import { filterSuppressed } from '@/lib/email/suppression'
 import { isEventOpenForRegistration } from '@/lib/events/registrationStatus'
 import { reminderPurgeBefore, reminderResumeUrl } from '@/lib/checkout/reminder'
 import { captureException } from '@/lib/sentry'
+import { escapeLike } from '@/lib/db/escapeLike'
 import { supabaseAdmin } from '@/lib/supabase/server'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://overbound-race.com'
 const BATCH_SIZE = 200
 
-/** Registrations keep the address as typed: compare case-insensitively, without LIKE wildcards. */
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&')
 
 interface DueReminder {
   id: string

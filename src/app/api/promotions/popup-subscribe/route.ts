@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     if (!limiter.allowed) {
       return NextResponse.json({ error: 'Trop de requêtes' }, { status: 429 })
     }
-    const body = await request.json()
+    const body: unknown = await request.json().catch(() => null)
     const validatedData = subscribeSchema.parse(body)
     const honeypotValue = validatedData.website?.trim()
     if (honeypotValue) {

@@ -2,14 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createSupabaseServer } from '@/lib/supabase/server'
 import { captureException } from '@/lib/sentry'
 import { getClientIp, rateLimit } from '@/lib/rateLimit'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
 
-interface RatingPayload {
-  userId: string
-  eventId: string
-  rating: number
-}
+const ratingSchema = z.object({
+  userId: z.string().uuid(),
+  eventId: z.string().uuid(),
+  rating: z.number().int().min(1).max(10),
+})
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,29 +21,19 @@ export async function POST(request: NextRequest) {
     }
     const supabase = await createSupabaseServer()
 
-    // Parse the request body
-    const payload = await request.json().catch(() => null)
-
-    if (!payload || typeof payload !== 'object') {
+    const parsed = ratingSchema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) {
       return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 })
     }
+    const { userId, eventId, rating } = parsed.data
 
-    const { userId, eventId, rating } = payload as RatingPayload
-
-    // Validate required fields
-    if (!userId) {
-      return NextResponse.json({ error: 'userId est requis.' }, { status: 400 })
+    // The rating belongs to the signed-in account: a user id in the body proves nothing.
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Connecte-toi pour donner ton avis.' }, { status: 401 })
     }
-
-    if (!eventId) {
-      return NextResponse.json({ error: 'eventId est requis.' }, { status: 400 })
-    }
-
-    if (!rating || typeof rating !== 'number' || rating < 1 || rating > 10) {
-      return NextResponse.json(
-        { error: 'La note doit être un nombre entre 1 et 10.' },
-        { status: 400 }
-      )
+    if (user.id !== userId) {
+      return NextResponse.json({ error: 'Cet avis ne correspond pas à ton compte.' }, { status: 403 })
     }
 
     // Check if the rating already exists for this user and event
