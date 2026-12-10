@@ -19,6 +19,18 @@
 
 Les exemples SQL de cette FDR restent une spécification historique; ils ne prouvent pas une migration appliquée.
 
+## Amendement 2026-12-10 : double opt-in du popup
+
+Constat (audit de sécurité) : `POST /api/promotions/popup-subscribe` abonnait n'importe quelle adresse tapée, sans preuve que son propriétaire la contrôle. Un tiers pouvait inscrire l'adresse d'une autre personne, avec une `source` qui passait `hasProvenConsent`.
+
+| Sujet | Décision |
+|---|---|
+| Inscription | Le popup n'écrit plus rien dans `list_subscriptions`. Il envoie un email de confirmation (`PopupSubscribeConfirmationRequestEmail`) et répond 202. |
+| Preuve | Lien `/newsletter/confirm/[token]`, jeton signé HMAC sans état (`popupConfirmationToken.ts`, valable 48 h, séparé des jetons de désinscription par un préfixe de domaine). Rien n'est stocké avant le clic. |
+| Confirmation | Un bouton sur la page, qui appelle `POST /api/promotions/popup-confirm`. Jamais un GET : les scanners d'emails ouvrent les liens et ne doivent pas pouvoir inscrire. |
+| Effet | `confirmPopupSubscription` écrit les trois listes du popup (`source = popup-<promotion>`), idempotent. L'email de bienvenue avec le code `WELCOME05` part à la première confirmation seulement. |
+| Limite assumée | Les réponses 409 (compte existant, adresse déjà en base) existent toujours et révèlent si une adresse est connue. |
+
 ## Amendement 2026-12-01 (ADR-0007)
 
 Resend est retiré du code : contacts, segments, topics et transport. La table de l'amendement du 2026-10-29 ci-dessous reste valable pour l'audience ; les lignes qui parlent de `EMAIL_CONTACTS_SYNC` et de `resendAudiences.ts` sont caduques, ces éléments n'existent plus.

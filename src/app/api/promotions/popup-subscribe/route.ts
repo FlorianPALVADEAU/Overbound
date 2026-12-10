@@ -3,7 +3,8 @@ import { getClientIp, rateLimit } from '@/lib/rateLimit'
 import { createClient, supabaseAdmin } from '@/lib/supabase/server'
 import { z } from 'zod'
 import { selectPopupConsentLists } from '@/lib/subscriptions/popupConsent'
-import { sendPopupSubscribeConfirmationEmail } from '@/lib/email'
+import { sendPopupSubscribeConfirmationRequestEmail } from '@/lib/email'
+import { createPopupConfirmationToken } from '@/lib/subscriptions/popupConfirmationToken'
 
 const subscribeSchema = z.object({
   email: z.string().trim().min(1, "L'adresse email est requise").email('Email invalide'),
@@ -115,81 +116,32 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Seules les listes promises par le popup (consentement spécifique par finalité)
+    // Double opt-in: nothing is stored here. The address only becomes a subscriber when its
+    // owner clicks the link of the confirmation email (/api/promotions/popup-confirm).
     const { data: allLists, error: listsError } = await supabase
       .from('distribution_lists')
       .select('id, slug')
       .eq('active', true)
-    const marketingLists = selectPopupConsentLists(allLists ?? [])
-
-    if (listsError || marketingLists.length === 0) {
+    if (listsError || selectPopupConsentLists(allLists ?? []).length === 0) {
       console.error('Error fetching marketing lists:', listsError)
-      return NextResponse.json(
-        { error: 'Erreur lors de la récupération des listes' },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: 'Erreur lors de la récupération des listes' }, { status: 500 })
     }
 
-    // Vérifier quelles subscriptions existent déjà (utiliser admin pour contourner RLS)
-    const { data: existingSubscriptionsData } = await admin
-      .from('list_subscriptions')
-      .select('list_id')
-      .eq('email', email)
-      .in('list_id', marketingLists.map((l) => l.id))
-    const existingSubscriptions = existingSubscriptionsData || []
-
-    const existingListIds = new Set(existingSubscriptions.map((s) => s.list_id))
-
-    // Créer les subscriptions uniquement pour les listes non existantes
-    const newSubscriptions = marketingLists
-      .filter((list) => !existingListIds.has(list.id))
-      .map((list) => ({
-        list_id: list.id,
-        user_id: null,
-        email,
-        first_name: firstName,
-        last_name: null,
-        subscribed: true,
-        subscribed_at: new Date().toISOString(),
-        source: `popup-${validatedData.promotion_id}`,
-      }))
-
-    // Insérer seulement les nouvelles subscriptions (utiliser admin pour contourner RLS)
-    if (newSubscriptions.length > 0) {
-      const { error: subscriptionsError } = await admin
-        .from('list_subscriptions')
-        .insert(newSubscriptions)
-
-      if (subscriptionsError) {
-        console.error('Error creating subscriptions:', subscriptionsError)
-        return NextResponse.json(
-          { error: 'Erreur lors de l\'inscription' },
-          { status: 500 }
-        )
-      }
-    }
-
-    // Envoyer l'email de confirmation (même si déjà abonné, pour confirmer l'action)
-    try {
-      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://overbound-race.com'
-      await sendPopupSubscribeConfirmationEmail({
-        to: email,
-        firstName: firstName,
-        eventsUrl: `${baseUrl}/events`,
-        blogUrl: `${baseUrl}/blog`,
-      })
-    } catch (emailError) {
-      // Log l'erreur mais ne pas faire échouer la requête
-      console.error('Error sending confirmation email:', emailError)
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://overbound-race.com'
+    const token = createPopupConfirmationToken({ email, firstName, promotionId: validatedData.promotion_id })
+    const sent = await sendPopupSubscribeConfirmationRequestEmail({
+      to: email,
+      firstName,
+      confirmUrl: `${baseUrl}/newsletter/confirm/${token}`,
+    })
+    if (sent.error) {
+      console.error('Error sending popup confirmation request:', sent.error)
+      return NextResponse.json({ error: "Impossible d'envoyer l'email de confirmation." }, { status: 502 })
     }
 
     return NextResponse.json(
-      {
-        success: true,
-        message: 'Inscription réussie !',
-        lists_count: marketingLists.length,
-      },
-      { status: 201 }
+      { success: true, confirmation_required: true, message: 'Un email de confirmation vient de partir.' },
+      { status: 202 },
     )
   } catch (error) {
     if (error instanceof z.ZodError) {
