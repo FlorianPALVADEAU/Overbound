@@ -54,6 +54,17 @@ export interface AmbassadorRecruitRow {
   points: number
   points_status: AmbassadorPointsStatus
   order_id: UUID | null
+  /** Only meaningful when the ambassador has a team. unknown: the participant has no account to match. */
+  team_status: AmbassadorTeamStatus
+}
+
+export type AmbassadorTeamStatus = 'member' | 'not_member' | 'unknown'
+
+/** Group the ambassador captains. Shown next to the referrals so they can see who has not joined yet. */
+export interface AmbassadorTeam {
+  name: string
+  invite_code: string
+  member_count: number
 }
 
 export interface AmbassadorNextReward {
@@ -110,5 +121,7 @@ export interface AmbassadorDashboardData {
   next_reward: AmbassadorNextReward | null
   leaderboard: AmbassadorLeaderboard
   recruits_table: AmbassadorRecruitRow[]
+  /** Null: the ambassador captains no group. */
+  team: AmbassadorTeam | null
   previous_edition: AmbassadorPreviousEdition | null
 }

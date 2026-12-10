@@ -53,6 +53,7 @@ export const dashboardData = (overrides: Partial<AmbassadorDashboardData> = {}):
   next_reward: { reward_level: 3, reward_name: 'T-shirt Overbound', points_required: 5, points_remaining: 1 },
   leaderboard: { total_ranked: 0, current_user_rank: null, top: [], chase: null },
   recruits_table: [],
+  team: null,
   previous_edition: null,
   ...overrides,
 })

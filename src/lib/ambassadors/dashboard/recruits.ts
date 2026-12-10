@@ -1,4 +1,4 @@
-import type { AmbassadorPointsStatus, AmbassadorRecruitRow } from '@/types/Ambassador'
+import type { AmbassadorPointsStatus, AmbassadorRecruitRow, AmbassadorTeamStatus } from '@/types/Ambassador'
 import { formatRecruitName, getTicketDetails } from '@/lib/ambassadors/dashboardHelpers'
 import { resolvePaymentStatus, resolveRaceFormat } from '@/lib/ambassadors/program'
 import { isRankedFormatTicket } from '@/lib/openSas'
@@ -26,6 +26,13 @@ export interface RecruitRowsInput {
   pointEvents: RecruitPointEvent[]
   /** Referrals registered before this instant and without a ledger event belong to a closed season. */
   seasonStartedAt: string
+  /** Profile ids of the ambassador's team. Null: no team, nobody is matched. */
+  teamMemberIds?: ReadonlySet<string> | null
+}
+
+const resolveTeamStatus = (userId: string | null, teamMemberIds: ReadonlySet<string> | null): AmbassadorTeamStatus => {
+  if (!teamMemberIds || !userId) return 'unknown'
+  return teamMemberIds.has(userId) ? 'member' : 'not_member'
 }
 
 const resolvePointsStatus = (event: RecruitPointEvent | undefined): AmbassadorPointsStatus => {
@@ -45,6 +52,7 @@ export function buildRecruitRows({
   profileNames,
   pointEvents,
   seasonStartedAt,
+  teamMemberIds = null,
 }: RecruitRowsInput): AmbassadorRecruitRow[] {
   const eventByRegistration = new Map(pointEvents.map((event) => [event.registration_id, event]))
 
@@ -81,6 +89,7 @@ export function buildRecruitRows({
         points: pointsStatus === 'counted' && event ? event.points : 0,
         points_status: pointsStatus,
         order_id: registration.order_id,
+        team_status: resolveTeamStatus(registration.user_id, teamMemberIds),
       }
     })
     .sort((a, b) => timeOf(b.signup_date) - timeOf(a.signup_date))

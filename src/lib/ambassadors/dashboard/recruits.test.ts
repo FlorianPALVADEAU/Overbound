@@ -79,4 +79,26 @@ describe('buildRecruitRows', () => {
     )
     expect(rows.map((row) => row.name).sort()).toEqual(['Ada Lovelace', 'Alan Turing'])
   })
+
+  it('flags team membership by profile id, unknown without an account', () => {
+    const rows = buildRecruitRows({
+      registrations: [
+        registration({ id: 'r1', user_id: 'in', order_id: 'o1' }),
+        registration({ id: 'r2', user_id: 'out', order_id: 'o2' }),
+        registration({ id: 'r3', user_id: null, order_id: 'o3' }),
+      ],
+      pointEvents: [],
+      seasonStartedAt: '2026-11-02T00:00:00Z',
+      orderStatuses: new Map(),
+      profileNames: new Map(),
+      teamMemberIds: new Set(['in']),
+    })
+    const status = Object.fromEntries(rows.map((row) => [row.id, row.team_status]))
+    expect(status).toEqual({ r1: 'member', r2: 'not_member', r3: 'unknown' })
+  })
+
+  it('matches nobody when the ambassador has no team', () => {
+    const [row] = build([registration({ user_id: 'in' })], [])
+    expect(row.team_status).toBe('unknown')
+  })
 })

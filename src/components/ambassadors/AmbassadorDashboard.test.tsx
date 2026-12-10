@@ -26,6 +26,7 @@ const baseData: AmbassadorDashboardData = {
   next_reward: null,
   leaderboard: { total_ranked: 0, current_user_rank: null, top: [], chase: null },
   recruits_table: [],
+  team: null,
   previous_edition: null,
 }
 

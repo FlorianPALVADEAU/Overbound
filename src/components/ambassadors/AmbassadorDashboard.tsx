@@ -143,7 +143,7 @@ export function AmbassadorDashboard({ profile, email, avatarUrl, data, adminView
 
         {tab === 'friends' ? (
           <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
-            <AmbassadorActivity recruits={data.recruits_table} onShare={handleShare} />
+            <AmbassadorActivity recruits={data.recruits_table} team={data.team} onShare={handleShare} />
             <AmbassadorLeaderboard leaderboard={data.leaderboard} defaultOpen />
           </div>
         ) : null}

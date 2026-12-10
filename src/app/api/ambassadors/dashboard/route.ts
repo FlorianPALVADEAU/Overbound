@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     }
 
     const admin = supabaseAdmin()
-    const ambassadors = admin.from('ambassadors').select('id, promotional_code_id').eq('is_active', true)
+    const ambassadors = admin.from('ambassadors').select('id, profile_id, promotional_code_id').eq('is_active', true)
     const { data: ambassador, error: ambassadorError } = await (viewAs
       ? ambassadors.eq('id', viewAs)
       : ambassadors.eq('profile_id', user.id)

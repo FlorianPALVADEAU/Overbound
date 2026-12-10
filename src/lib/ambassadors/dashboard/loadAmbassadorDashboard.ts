@@ -9,6 +9,7 @@ import { buildPreviousEdition, getPreviousSeason, type ArchivedReward, type Arch
 import { buildLeaderboard } from '@/lib/ambassadors/dashboard/leaderboard'
 import { loadOpenEventSlug } from '@/lib/events/loadOpenEventSlug'
 import { listAmbassadorCodeIds, pickCurrentCodeId } from '@/lib/admin/ambassadors/currentCode'
+import { loadAmbassadorTeam, type LoadedTeam } from '@/lib/ambassadors/dashboard/team'
 import {
   buildRecruitRows,
   type RecruitPointEvent,
@@ -20,6 +21,10 @@ type Admin = Pick<SupabaseClient, 'from'>
 export interface DashboardAmbassador {
   id: string
   promotional_code_id: string | null
+}
+
+export interface DashboardOwner extends DashboardAmbassador {
+  profile_id: string
 }
 
 const REGISTRATION_COLUMNS = 'id, user_id, email, created_at, order_id, ticket:tickets(name, race_format, race:races(name))'
@@ -102,6 +107,7 @@ export async function loadAmbassadorRecruits(
   ambassador: DashboardAmbassador,
   codes: AmbassadorCodes,
   seasonStartedAt: string,
+  team: LoadedTeam | null = null,
 ): Promise<AmbassadorRecruitRow[]> {
   const registrations = await loadRecruitRegistrations(admin, ambassador.id, codes)
   const orderIds = Array.from(new Set(registrations.map((row) => row.order_id).filter((id): id is string => Boolean(id))))
@@ -129,6 +135,7 @@ export async function loadAmbassadorRecruits(
     ),
     pointEvents: events ? (ensure('point events', events) as RecruitPointEvent[]) : [],
     seasonStartedAt,
+    teamMemberIds: team?.memberIds ?? null,
   })
 }
 
@@ -189,10 +196,14 @@ async function loadPreviousEdition(admin: Admin, ambassadorId: string, season: n
 
 export async function loadAmbassadorDashboard(
   admin: Admin,
-  ambassador: DashboardAmbassador,
+  ambassador: DashboardOwner,
   { season, startedAt, endsAt }: AmbassadorSeason,
 ): Promise<AmbassadorDashboardData> {
-  const [program, codes] = await Promise.all([loadProgramRules(admin, season), loadAmbassadorCodes(admin, ambassador)])
+  const [program, codes, team] = await Promise.all([
+    loadProgramRules(admin, season),
+    loadAmbassadorCodes(admin, ambassador),
+    loadAmbassadorTeam(admin, ambassador.profile_id),
+  ])
 
   const [pointsYear, rewardRows, recruits, leaderboardEntries, previousEdition] = await Promise.all([
     admin
@@ -208,7 +219,7 @@ export async function loadAmbassadorDashboard(
       .eq('program_year', season)
       .neq('status', 'cancelled')
       .order('reward_level', { ascending: true }),
-    loadAmbassadorRecruits(admin, ambassador, codes, startedAt),
+    loadAmbassadorRecruits(admin, ambassador, codes, startedAt, team),
     loadLeaderboardEntries(admin, season),
     loadPreviousEdition(admin, ambassador.id, season),
   ])
@@ -241,6 +252,7 @@ export async function loadAmbassadorDashboard(
     next_reward: getNextReward(program.levels, totalPoints),
     leaderboard: buildLeaderboard(leaderboardEntries, ambassador.id),
     recruits_table: recruits,
+    team: team ? { name: team.name, invite_code: team.inviteCode, member_count: team.memberIds.size } : null,
     previous_edition: previousEdition,
   }
 }
@@ -259,6 +271,7 @@ export async function loadEmptyAmbassadorDashboard(admin: Admin, { season, endsA
     next_reward: getNextReward(program.levels, 0),
     leaderboard: { total_ranked: 0, current_user_rank: null, top: [], chase: null },
     recruits_table: [],
+    team: null,
     previous_edition: null,
   }
 }
