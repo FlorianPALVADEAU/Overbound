@@ -1,20 +1,14 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
+import { resolveSafeNextPath } from '@/lib/auth/clientValidation'
 
 const SUPPORTED_EMAIL_OTP_TYPES = ['signup', 'magiclink', 'recovery', 'invite', 'email', 'email_change'] as const
 type SupportedEmailOtpType = (typeof SUPPORTED_EMAIL_OTP_TYPES)[number]
 
 const getSafeNextPath = (next: string | null): string => {
-  if (!next) {
-    return '/account'
-  }
-
-  try {
-    const decoded = decodeURIComponent(next)
-    return decoded.startsWith('/') ? decoded : '/account'
-  } catch {
-    return next.startsWith('/') ? next : '/account'
-  }
+  // searchParams.get already percent-decodes once; decoding again would let
+  // `%2F%2Fevil.org` become `//evil.org` after the check.
+  return resolveSafeNextPath(next)
 }
 
 const getSupportedOtpType = (value: string | null): SupportedEmailOtpType | null => {

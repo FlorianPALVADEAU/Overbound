@@ -55,4 +55,7 @@ supabase/.db-dumps/
 scripts/sql/*.sql
 
 # claude
-.claude/settings.local.json/TEMP/
+.claude/settings.local.json
+
+# Rapports de pentest et exports locaux : jamais dans git (détails d'exploitation, identifiants)
+TEMP/

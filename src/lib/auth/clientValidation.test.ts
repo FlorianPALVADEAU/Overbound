@@ -33,6 +33,20 @@ describe('resolveSafeNextPath', () => {
     expect(resolveSafeNextPath('https://evil.com')).toBe('/account')
   })
 
+  it.each([
+    '//example.org',
+    '//example.org/path',
+    '/\\example.org',
+    '/\\/example.org',
+    '\\\\example.org',
+    '/\r\nSet-Cookie:x',
+    '/\tevil',
+    'javascript:alert(1)',
+    ' /account',
+  ])('rejects open redirect payload %s (pentest CAND-05)', (payload) => {
+    expect(resolveSafeNextPath(payload)).toBe('/account')
+  })
+
   it('keeps internal paths', () => {
     expect(resolveSafeNextPath('/account')).toBe('/account')
     expect(resolveSafeNextPath('/events/abc/register')).toBe('/events/abc/register')

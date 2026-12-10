@@ -19,6 +19,7 @@ import {
 } from '@/lib/orderPricing/server'
 import { paymentIntentRequestSchema, readOrderCodes, readOrderParticipants } from '@/lib/checkout/paymentIntentRequest'
 import { buildOrderMetadata } from './stripeMetadata'
+import { FREE_ORDER_TTL_MS, orderFingerprint, signFreeOrder } from '@/lib/checkout/orderBinding'
 import { sumActiveHolds } from '@/lib/checkout/seatHoldServer'
 import { checkOrderEligibility } from '@/lib/checkout/orderEligibility'
 import { checkCompanionOrder, countCompanions } from '@/lib/checkout/companionEligibility'
@@ -161,15 +162,31 @@ export async function POST(request: NextRequest) {
       companionWaveIndexes: body.participants.map((participant) => participant.companionWaveIndex ?? null),
     })
     const summary = toPricingSummary(pricing, currency)
+    // What /api/registrations/create must later create, and nothing else (pentest CAND-09).
+    const fingerprint = orderFingerprint({
+      eventId: event.id,
+      userId: body.userId,
+      participantTicketIds: participants.map((participant) => participant.ticketId),
+      upsells: body.upsells,
+    })
 
     if (pricing.totalDue === 0) {
+      const secret = process.env.CHECKOUT_SIGNING_SECRET
+      if (!secret) {
+        captureException(new Error('CHECKOUT_SIGNING_SECRET missing: free order refused'), context)
+        return respondJson({ error: 'Commande gratuite momentanément indisponible.' }, 503)
+      }
+      const freeOrderId = `free_${crypto.randomUUID()}`
       return respondJson({
         freeOrder: true,
-        freeOrderId: `free_${crypto.randomUUID()}`,
+        freeOrderId,
+        freeOrderToken: signFreeOrder(
+          { id: freeOrderId, fingerprint, metadata, expiresAt: Date.now() + FREE_ORDER_TTL_MS },
+          secret,
+        ),
         pricing: summary,
         appliedPromo: primaryPromo,
         appliedPromos,
-        freeOrderMetadata: metadata,
       })
     }
 
@@ -184,6 +201,7 @@ export async function POST(request: NextRequest) {
       payment_method_types: checkoutPaymentMethods(),
       metadata: {
         ...metadata,
+        order_fingerprint: fingerprint,
         registration_flow: 'multi',
         user_id: body.userId,
         event_id: event.id,

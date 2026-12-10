@@ -17,6 +17,7 @@ vi.mock('@/lib/analytics/metaCapi', () => ({ sendMetaCapiEvent: sendMetaCapiEven
 vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }))
 
 process.env.STRIPE_SECRET_KEY = 'sk_test_xxx'
+process.env.CHECKOUT_SIGNING_SECRET = 'test-checkout-secret'
 
 import { POST } from './route'
 
@@ -205,6 +206,47 @@ describe('POST /api/stripe/create-payment-intent', () => {
     const json = await response.json()
     expect(json).toMatchObject({ freeOrder: true, pricing: { totalDue: 0 } })
     expect(paymentIntentsCreateMock).not.toHaveBeenCalled()
+  })
+
+  it('signs the free order so the registration route can trust it (pentest CAND-09)', async () => {
+    db.promos = [promoRow('FREE', { discount_percent: 100 })]
+    const json = await (await post(body({ promoCodes: ['FREE'] }))).json()
+    const { verifyFreeOrder, orderFingerprint } = await import('@/lib/checkout/orderBinding')
+    const sent = body({ promoCodes: ['FREE'] })
+
+    const grant = verifyFreeOrder(
+      json.freeOrderToken,
+      {
+        id: json.freeOrderId,
+        fingerprint: orderFingerprint({
+          eventId: sent.eventId,
+          userId: sent.userId,
+          participantTicketIds: sent.participants.map((participant: { ticketId: string }) => participant.ticketId),
+          upsells: sent.upsells ?? [],
+        }),
+        now: Date.now(),
+      },
+      'test-checkout-secret',
+    )
+    expect(grant).toMatchObject({ ok: true, metadata: { promo_codes: 'FREE' } })
+    expect(json).not.toHaveProperty('freeOrderMetadata')
+  })
+
+  it('refuses a free order when the signing secret is missing', async () => {
+    db.promos = [promoRow('FREE', { discount_percent: 100 })]
+    const saved = process.env.CHECKOUT_SIGNING_SECRET
+    delete process.env.CHECKOUT_SIGNING_SECRET
+    try {
+      const response = await post(body({ promoCodes: ['FREE'] }))
+      expect(response.status).toBe(503)
+    } finally {
+      process.env.CHECKOUT_SIGNING_SECRET = saved
+    }
+  })
+
+  it('writes the order fingerprint into the PaymentIntent', async () => {
+    await post(body())
+    expect(chargedMetadata()).toMatchObject({ metadata: { order_fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/) } })
   })
 
   it('charges the flexible option on an otherwise free order', async () => {

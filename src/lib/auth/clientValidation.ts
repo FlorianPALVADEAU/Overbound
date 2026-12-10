@@ -21,8 +21,26 @@ export function isValidEmail(value: string) {
   return EMAIL_REGEX.test(value)
 }
 
-export function resolveSafeNextPath(next: string | null | undefined) {
-  return next && next.startsWith('/') ? next : '/account'
+const SAME_ORIGIN_PROBE = 'https://same-origin.invalid'
+
+/**
+ * True only for a path on this site. Rejects protocol-relative URLs (`//host`),
+ * backslash tricks (`/\host`, browsers read `\` as `/`), absolute URLs and
+ * control characters. Pentest 2026-12-10, CAND-05 and the server callback.
+ */
+export function isSafeRelativePath(value: string | null | undefined): value is string {
+  if (!value || value[0] !== '/') return false
+  if (value[1] === '/' || value.includes('\\')) return false
+  if (/[\u0000-\u001f\u007f]/.test(value)) return false
+  try {
+    return new URL(value, SAME_ORIGIN_PROBE).origin === SAME_ORIGIN_PROBE
+  } catch {
+    return false
+  }
+}
+
+export function resolveSafeNextPath(next: string | null | undefined, fallback = '/account') {
+  return isSafeRelativePath(next) ? next : fallback
 }
 
 export function resolveAuthBaseUrl(runtimeOrigin?: string | null, envSiteUrl?: string | null) {

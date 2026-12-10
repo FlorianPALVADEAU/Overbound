@@ -74,6 +74,20 @@ describe('GET /auth/callback', () => {
     expect(response.headers.get('location')).toBe('https://www.overbound-race.com/account')
   })
 
+  it.each(['%2F%2Fexample.org', '%2F%5Cexample.org', '%252F%252Fexample.org'])(
+    'never redirects off-site for next=%s (open redirect regression)',
+    async (next) => {
+      const request = new NextRequest(
+        `https://www.overbound-race.com/auth/callback?code=test-code&next=${next}`,
+      )
+
+      const response = await GET(request)
+
+      const location = new URL(response.headers.get('location') ?? '')
+      expect(location.origin).toBe('https://www.overbound-race.com')
+    },
+  )
+
   it('verifies OTP token hash flow and redirects to next path', async () => {
     const request = new NextRequest(
       'https://www.overbound-race.com/auth/callback?token_hash=test-token&type=signup&next=%2Fdashboard',

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Security gate run before every commit (ADR-0008). Blocks the commit on a finding of severity
+# "error". To silence a reviewed line, add `security-gate-ignore: <rule-id> <reason>` on it.
+exec node scripts/security/check-diff.mjs

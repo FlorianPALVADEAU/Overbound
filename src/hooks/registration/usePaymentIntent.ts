@@ -8,7 +8,7 @@ import type { SignedDraft } from '@/lib/checkout/registrationRequest'
 import type { Event } from '@/types/Event'
 
 export type PreparedPayment =
-  | { kind: 'free'; paymentIntentId: string; pricing: PricingSummary; freeOrderMetadata: Record<string, string> }
+  | { kind: 'free'; paymentIntentId: string; pricing: PricingSummary; freeOrderToken: string }
   | { kind: 'stripe'; paymentIntentId: string; clientSecret: string; pricing: PricingSummary }
 
 interface PaymentIntentState {
@@ -46,7 +46,7 @@ export function usePaymentIntent(event: Pick<Event, 'id' | 'slug' | 'title'>, am
 
         if (data.freeOrder) {
           setPayment({ clientSecret: null, paymentIntentId: data.freeOrderId, pricing: data.pricing })
-          return { kind: 'free', paymentIntentId: data.freeOrderId, pricing: data.pricing, freeOrderMetadata: data.freeOrderMetadata ?? {} }
+          return { kind: 'free', paymentIntentId: data.freeOrderId, pricing: data.pricing, freeOrderToken: String(data.freeOrderToken ?? '') }
         }
 
         setPayment({ clientSecret: data.clientSecret, paymentIntentId: data.paymentIntentId, pricing: data.pricing })
