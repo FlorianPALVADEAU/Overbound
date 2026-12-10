@@ -228,7 +228,7 @@ export function PopupPromotion({ isAuthenticated }: PopupPromotionProps) {
               {config.success_message || 'Merci !'}
             </DialogPrimitive.Title>
             <p id="popup-success-text" className="text-base text-muted-foreground">
-              Tu vas recevoir un email de confirmation très bientôt.
+              Un email vient de partir : clique sur le lien pour confirmer ton inscription. Pense à regarder tes spams.
             </p>
           </div>
         ) : (

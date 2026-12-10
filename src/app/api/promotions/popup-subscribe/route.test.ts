@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server'
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   supabaseAdmin: vi.fn(),
-  sendConfirmation: vi.fn(),
+  sendRequest: vi.fn(),
 }))
 
 vi.mock('@/lib/rateLimit', () => ({
@@ -15,9 +15,10 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
   supabaseAdmin: mocks.supabaseAdmin,
 }))
-vi.mock('@/lib/email', () => ({ sendPopupSubscribeConfirmationEmail: mocks.sendConfirmation }))
+vi.mock('@/lib/email', () => ({ sendPopupSubscribeConfirmationRequestEmail: mocks.sendRequest }))
 
 import { POST } from './route'
+import { verifyPopupConfirmationToken } from '@/lib/subscriptions/popupConfirmationToken'
 
 const PROMOTION_ID = '11111111-1111-4111-8111-111111111111'
 
@@ -35,20 +36,18 @@ function chain(result: unknown) {
 function request() {
   return new NextRequest('http://localhost/api/promotions/popup-subscribe', {
     method: 'POST',
-    body: JSON.stringify({
-      email: 'New@Example.com',
-      first_name: 'New Runner',
-      promotion_id: PROMOTION_ID,
-    }),
+    body: JSON.stringify({ email: 'New@Example.com', first_name: 'New Runner', promotion_id: PROMOTION_ID }),
   })
 }
 
-describe('POST /api/promotions/popup-subscribe', () => {
-  let insertHandle: ReturnType<typeof chain>
+describe('POST /api/promotions/popup-subscribe (double opt-in)', () => {
+  let adminInsert: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
     vi.clearAllMocks()
-    insertHandle = chain({ error: null })
+    process.env.UNSUBSCRIBE_SECRET = 'test-secret'
+    mocks.sendRequest.mockResolvedValue({ data: { id: 'm1' }, error: null })
+    adminInsert = vi.fn()
 
     mocks.createClient.mockResolvedValue({
       from: (table: string) =>
@@ -56,43 +55,37 @@ describe('POST /api/promotions/popup-subscribe', () => {
           ? chain({ data: { id: PROMOTION_ID, type: 'popup', is_active: true }, error: null })
           : chain({ data: [{ id: 'list-1', slug: 'events-announcements' }], error: null }),
     })
-
-    const subscriptionQueries = [chain({ data: [], error: null }), chain({ data: [], error: null }), insertHandle]
     mocks.supabaseAdmin.mockReturnValue({
       auth: { admin: { listUsers: vi.fn().mockResolvedValue({ data: { users: [] }, error: null }) } },
-      from: () => subscriptionQueries.shift(),
+      from: () => ({ ...chain({ data: [], error: null }), insert: adminInsert }),
     })
   })
 
-  it('stores the subscription in Supabase and confirms by email', async () => {
+  it('stores nothing and sends a confirmation link instead', async () => {
     const response = await POST(request())
 
-    expect(response.status).toBe(201)
-    expect(insertHandle.insert).toHaveBeenCalledWith([
-      expect.objectContaining({ list_id: 'list-1', user_id: null, email: 'new@example.com', subscribed: true }),
-    ])
-    expect(mocks.sendConfirmation).toHaveBeenCalledTimes(1)
+    expect(response.status).toBe(202)
+    expect(adminInsert).not.toHaveBeenCalled()
+    expect(mocks.sendRequest).toHaveBeenCalledTimes(1)
+    const { to, confirmUrl } = mocks.sendRequest.mock.calls[0][0] as { to: string; confirmUrl: string }
+    expect(to).toBe('new@example.com')
+    const token = confirmUrl.split('/newsletter/confirm/')[1]
+    const checked = verifyPopupConfirmationToken(token)
+    expect(checked.ok && checked.payload).toMatchObject({ email: 'new@example.com', promotionId: PROMOTION_ID })
   })
 
-  it('subscribes only to the lists the popup promises, never partners or volunteers', async () => {
-    mocks.createClient.mockResolvedValue({
-      from: (table: string) =>
-        table === 'site_promotions'
-          ? chain({ data: { id: PROMOTION_ID, type: 'popup', is_active: true }, error: null })
-          : chain({
-              data: [
-                { id: 'list-events', slug: 'events-announcements' },
-                { id: 'list-partners', slug: 'partners-offers' },
-                { id: 'list-volunteers', slug: 'volunteers-recruitment' },
-              ],
-              error: null,
-            }),
+  it('reports a failure when the confirmation email cannot be sent', async () => {
+    mocks.sendRequest.mockResolvedValue({ data: null, error: { message: 'boom' } })
+    expect((await POST(request())).status).toBe(502)
+  })
+
+  it('does not email an address that already has an account', async () => {
+    mocks.supabaseAdmin.mockReturnValue({
+      auth: { admin: { listUsers: vi.fn().mockResolvedValue({ data: { users: [{ email: 'new@example.com' }] }, error: null }) } },
+      from: () => chain({ data: [], error: null }),
     })
-
     const response = await POST(request())
-
-    expect(response.status).toBe(201)
-    const rows = (insertHandle.insert as ReturnType<typeof vi.fn>).mock.calls[0][0] as Array<{ list_id: string }>
-    expect(rows.map((row) => row.list_id)).toEqual(['list-events'])
+    expect(response.status).toBe(409)
+    expect(mocks.sendRequest).not.toHaveBeenCalled()
   })
 })

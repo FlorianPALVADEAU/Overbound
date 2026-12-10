@@ -25,6 +25,7 @@ import SupportContactConfirmationEmail from '@/emails/SupportContactConfirmation
 import B2bQuoteRequestEmail from '@/emails/B2bQuoteRequestEmail'
 import B2bQuoteConfirmationEmail from '@/emails/B2bQuoteConfirmationEmail'
 import PopupSubscribeConfirmationEmail from '@/emails/PopupSubscribeConfirmationEmail'
+import PopupSubscribeConfirmationRequestEmail from '@/emails/PopupSubscribeConfirmationRequestEmail'
 import LuckyWheelRewardEmail from '@/emails/LuckyWheelRewardEmail'
 import LuckyWheelReminderEmail from '@/emails/LuckyWheelReminderEmail'
 import { TransferHandedOverEmail, TransferReceivedEmail } from '@/emails/TicketTransferEmail'
@@ -615,6 +616,23 @@ export async function sendVolunteerApplicationConfirmationEmail(params: {
     replyTo: SUPPORT_REPLY_TO,
     to: params.to,
     subject: 'On a bien reçu ta candidature bénévole',
+    html,
+  })
+}
+
+/** Double opt-in: the sign-up only counts once the owner of the address clicks `confirmUrl`. */
+export async function sendPopupSubscribeConfirmationRequestEmail(params: {
+  to: string
+  firstName?: string | null
+  confirmUrl: string
+}) {
+  const html = await renderEmail(PopupSubscribeConfirmationRequestEmail(params))
+
+  return sendTransactionalEmail({
+    from: UNFORMAL_FROM,
+    replyTo: SUPPORT_REPLY_TO,
+    to: params.to,
+    subject: 'Confirme ton inscription à la newsletter Overbound',
     html,
   })
 }

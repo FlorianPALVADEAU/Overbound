@@ -8,6 +8,7 @@ import { LuckyWheelReminderEmail } from './LuckyWheelReminderEmail'
 import { LuckyWheelRewardEmail } from './LuckyWheelRewardEmail'
 import { OnboardingEmail } from './OnboardingEmail'
 import { PopupSubscribeConfirmationEmail } from './PopupSubscribeConfirmationEmail'
+import { PopupSubscribeConfirmationRequestEmail } from './PopupSubscribeConfirmationRequestEmail'
 import { PostEventThankYouEmail } from './PostEventThankYouEmail'
 import ReceiptEmail from './ReceiptEmail'
 import { SupportContactConfirmationEmail } from './SupportContactConfirmationEmail'
@@ -69,6 +70,7 @@ const emails: Record<string, () => ReactElement> = {
     SupportContactConfirmationEmail({ fullName: 'Alex Runner', reason: 'Billet', message: 'Bonjour', submittedAt: '1 novembre 2026' }),
   b2b: () => B2bQuoteConfirmationEmail({ contactName: 'Claire Martin', companyName: 'Acme', teamSizeLabel: '10-19', projectTypeLabel: 'Billets' }),
   popup: () => PopupSubscribeConfirmationEmail({ eventsUrl: 'https://overbound-race.com/events', blogUrl: 'https://overbound-race.com/blog' }),
+  popupConfirmRequest: () => PopupSubscribeConfirmationRequestEmail({ firstName: 'Alex', confirmUrl: 'https://overbound-race.com/newsletter/confirm/token' }),
   wheelReward: () => LuckyWheelRewardEmail({ rewardName: '-10 %', promoCode: 'WHEEL10', expiresAtLabel: '15 novembre', registerUrl: 'https://overbound-race.com' }),
   wheelReminder: () => LuckyWheelReminderEmail({ rewardName: '-10 %', expiresAtLabel: '15 novembre', registerUrl: 'https://overbound-race.com', isLastChance: true }),
   prep: () =>
