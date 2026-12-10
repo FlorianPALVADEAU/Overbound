@@ -26,6 +26,7 @@ import {
   Construction,
   Building2,
   Receipt,
+  Clapperboard,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -57,6 +58,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { value: 'upsells', label: 'Upsells', icon: Package, href: '/dashboard/upsells' },
   { value: 'b2b-quotes', label: 'Devis entreprises', icon: Building2, href: '/dashboard/b2b-quotes' },
   { value: 'ambassadors', label: 'Ambassadeurs', icon: Medal, href: '/dashboard/ambassadors' },
+  { value: 'ambassadors-creator', label: 'Voie Créateur', icon: Clapperboard, href: '/dashboard/ambassadors/creator' },
   { value: 'groups', label: 'Groupes', icon: Users, href: '/dashboard/groups' },
   { value: 'bootcamps', label: 'Bootcamps', icon: Dumbbell, href: '/dashboard/bootcamps' },
   { value: 'users', label: 'Comptes utilisateurs', icon: UserCog, href: '/dashboard/users' },
@@ -89,7 +91,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     id: 'community',
     label: 'Communauté',
     icon: Users,
-    items: pick('ambassadors', 'groups', 'bootcamps', 'users', 'checkin', 'volunteers'),
+    items: pick('ambassadors', 'ambassadors-creator', 'groups', 'bootcamps', 'users', 'checkin', 'volunteers'),
   },
   { id: 'communication', label: 'Communication', icon: MessageSquare, items: pick('emails', 'distribution-lists', 'lucky-wheel') },
   { id: 'system', label: 'Système', icon: Settings2, items: pick('logs', 'maintenance') },
@@ -103,7 +105,9 @@ export function resolveActiveNavValue(pathname: string): string | undefined {
   if (pathname === '/dashboard') return 'overview'
   if (/^\/dashboard\/events\/[^/]+\/participants/.test(pathname)) return 'participants'
   if (/^\/dashboard\/events\/[^/]+\/tickets/.test(pathname)) return 'tickets'
+  // Longest match wins: /dashboard/ambassadors/creator is its own entry, not "Ambassadeurs".
   return ADMIN_NAV_ITEMS.filter((item) => item.href !== '/dashboard')
-    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.value
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.value
 }
 

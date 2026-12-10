@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fulfilCreatorReward, listCreatorSubmissions } from './admin'
+import { fulfilCreatorReward, listCreatorRewardsToHandOver, listCreatorSubmissions } from './admin'
 import { createFakeAdmin } from './testAdmin'
 
 describe('listCreatorSubmissions', () => {
@@ -48,5 +48,24 @@ describe('fulfilCreatorReward', () => {
     expect(await fulfilCreatorReward(notClaimed.admin, { rewardId: 'r1' })).toEqual({ ok: false, reason: 'NOT_CLAIMED' })
     const unknown = createFakeAdmin([{ data: null, error: null }, { data: null, error: null }])
     expect(await fulfilCreatorReward(unknown.admin, { rewardId: 'nope' })).toEqual({ ok: false, reason: 'NOT_FOUND' })
+  })
+})
+
+describe('listCreatorRewardsToHandOver', () => {
+  it('lists claimed rewards with who claimed them', async () => {
+    const { admin, calls } = createFakeAdmin([
+      { data: [{ id: 'r1', ambassador_id: 'a1', status: 'claimed' }], error: null },
+      { data: [{ id: 'a1', profile: { first_name: 'Abby', last_name: null, email: 'abby@example.com' } }], error: null },
+    ])
+    const rows = await listCreatorRewardsToHandOver(admin)
+    expect(rows).toEqual([{ id: 'r1', ambassador_id: 'a1', status: 'claimed', ambassadorName: 'Abby', ambassadorEmail: 'abby@example.com' }])
+    expect(calls).toContainEqual({ table: 'ambassador_creator_rewards', method: 'eq', args: ['status', 'claimed'] })
+  })
+
+  it('falls back to the id when the ambassador has no profile, and throws on a read error', async () => {
+    const orphan = createFakeAdmin([{ data: [{ id: 'r1', ambassador_id: 'a9' }], error: null }, { data: [], error: null }])
+    expect((await listCreatorRewardsToHandOver(orphan.admin))[0]).toMatchObject({ ambassadorName: 'a9', ambassadorEmail: '' })
+    const failing = createFakeAdmin([{ data: null, error: new Error('db down') }])
+    await expect(listCreatorRewardsToHandOver(failing.admin)).rejects.toThrow('db down')
   })
 })

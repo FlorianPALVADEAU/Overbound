@@ -31,6 +31,8 @@ describe('admin navigation', () => {
       [`/dashboard/events/${EVENT}/tickets`, 'tickets'],
       ['/dashboard/orders', 'orders'],
       ['/dashboard/lucky-wheel', 'lucky-wheel'],
+      ['/dashboard/ambassadors/abc', 'ambassadors'],
+      ['/dashboard/ambassadors/creator', 'ambassadors-creator'],
     ])('%s highlights %s', (pathname, expected) => {
       expect(resolveActiveNavValue(pathname)).toBe(expected)
     })
