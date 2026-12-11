@@ -8,16 +8,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CREATOR_MAX_POINTS_PER_SUBMISSION } from '@/lib/ambassadors/creator/program'
-import type { CreatorAdminSubmissionRow } from '@/lib/ambassadors/creator/apiTypes'
-import { mutationMessage } from '../rewardStatus'
-import { buildDecision, SUBMISSION_KIND_LABELS } from './creatorLabels'
+import type { CreatorSubmission } from '@/lib/ambassadors/creator/types'
+import { formatPoints, mutationMessage } from '../rewardStatus'
+import { buildDecision, SUBMISSION_KIND_LABELS, SUBMISSION_STATUS_LABELS } from './creatorLabels'
 
 const POINT_CHOICES = Array.from({ length: CREATOR_MAX_POINTS_PER_SUBMISSION }, (_, index) => index + 1)
 
-/** Approve (1 to 3 points) or reject a submission. The reason is mandatory and kept in the audit trail. */
-export function SubmissionDecisionDialog({ submission, onClose }: { submission: CreatorAdminSubmissionRow; onClose: () => void }) {
+type DialogSubmission = CreatorSubmission & { ambassadorName: string; ambassadorEmail?: string }
+
+/**
+ * Approve (1 to 3 points) or reject a submission, or change a decision already taken. The reason is
+ * mandatory, kept in the audit trail and sent to the ambassador.
+ */
+export function SubmissionDecisionDialog({ submission, onClose }: { submission: DialogSubmission; onClose: () => void }) {
   const decide = useDecideSubmission()
-  const [points, setPoints] = useState(1)
+  const revise = submission.status !== 'pending'
+  const [points, setPoints] = useState(submission.points_awarded > 0 ? submission.points_awarded : 1)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -29,7 +35,7 @@ export function SubmissionDecisionDialog({ submission, onClose }: { submission: 
       return
     }
     try {
-      await decide.mutateAsync({ submissionId: submission.id, decision: draft.value })
+      await decide.mutateAsync({ submissionId: submission.id, decision: draft.value, revise })
       onClose()
     } catch (caught) {
       setError(mutationMessage(caught, 'Décision impossible.'))
@@ -40,8 +46,12 @@ export function SubmissionDecisionDialog({ submission, onClose }: { submission: 
     <Dialog open onOpenChange={(next) => !next && !decide.isPending && onClose()}>
       <DialogContent className="sm:max-w-130">
         <DialogHeader>
-          <DialogTitle>{SUBMISSION_KIND_LABELS[submission.kind]} de {submission.ambassadorName}</DialogTitle>
-          <DialogDescription>{submission.ambassadorEmail}</DialogDescription>
+          <DialogTitle>{revise ? 'Modifier la décision : ' : ''}{SUBMISSION_KIND_LABELS[submission.kind]} de {submission.ambassadorName}</DialogTitle>
+          <DialogDescription>
+            {revise
+              ? `Décision actuelle : ${SUBMISSION_STATUS_LABELS[submission.status].toLowerCase()}, ${formatPoints(submission.points_awarded)}. Une baisse retire les points, jamais une récompense déjà gagnée.`
+              : submission.ambassadorEmail}
+          </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="grid gap-1 rounded-xl border p-3 text-sm">
@@ -76,7 +86,7 @@ export function SubmissionDecisionDialog({ submission, onClose }: { submission: 
           <Button type="button" variant="outline" onClick={onClose} disabled={decide.isPending}>Annuler</Button>
           <Button type="button" variant="destructive" onClick={() => void submit('reject')} disabled={decide.isPending}>Refuser</Button>
           <Button type="button" onClick={() => void submit('approve')} disabled={decide.isPending}>
-            {decide.isPending ? 'Enregistrement…' : 'Valider'}
+            {decide.isPending ? 'Enregistrement…' : revise ? 'Valider avec ces points' : 'Valider'}
           </Button>
         </DialogFooter>
       </DialogContent>

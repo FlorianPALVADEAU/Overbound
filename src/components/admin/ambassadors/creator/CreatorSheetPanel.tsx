@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { useCreatorSheet, useFulfilCreatorReward } from '@/lib/admin/ambassadors/creatorClient'
 import { mutationMessage, formatDateTime, formatPoints } from '../rewardStatus'
 import { CreatorBonusDialog } from './CreatorBonusDialog'
+import { SubmissionDecisionDialog } from './SubmissionDecisionDialog'
+import type { CreatorSubmission } from '@/lib/ambassadors/creator/types'
 import {
   CREATOR_REWARD_STATUS_LABELS,
   CREATOR_REWARD_STATUS_STYLES,
@@ -19,6 +21,7 @@ export function CreatorSheetPanel({ ambassadorId, ambassadorName }: { ambassador
   const { data, isLoading, error } = useCreatorSheet(ambassadorId)
   const fulfil = useFulfilCreatorReward()
   const [bonusOpen, setBonusOpen] = useState(false)
+  const [selected, setSelected] = useState<CreatorSubmission | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Chargement…</p>
@@ -80,7 +83,13 @@ export function CreatorSheetPanel({ ambassadorId, ambassadorName }: { ambassador
                 </div>
                 <p className="break-all">{submission.url ?? submission.contact_name}</p>
                 {submission.decision_reason ? <p className="text-muted-foreground">{submission.decision_reason}</p> : null}
-                <p className="text-xs text-muted-foreground">{formatDateTime(submission.created_at)}</p>
+                {submission.note ? <p className="text-muted-foreground">Note : {submission.note}</p> : null}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">{formatDateTime(submission.created_at)}</p>
+                  <Button type="button" size="sm" variant={submission.status === 'pending' ? 'default' : 'outline'} onClick={() => setSelected(submission)}>
+                    {submission.status === 'pending' ? 'Traiter' : 'Modifier'}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -102,6 +111,7 @@ export function CreatorSheetPanel({ ambassadorId, ambassadorName }: { ambassador
         )}
       </section>
 
+      {selected ? <SubmissionDecisionDialog submission={{ ...selected, ambassadorName }} onClose={() => setSelected(null)} /> : null}
       {bonusOpen ? <CreatorBonusDialog ambassadorId={ambassadorId} ambassadorName={ambassadorName} onClose={() => setBonusOpen(false)} /> : null}
     </div>
   )

@@ -50,8 +50,9 @@ const useInvalidateCreator = () => {
 export const useDecideSubmission = () => {
   const invalidate = useInvalidateCreator()
   return useMutation({
-    mutationFn: async (payload: { submissionId: string; decision: CreatorDecisionInput }) => {
-      await axiosClient.patch(`/admin/ambassadors/creator/submissions/${payload.submissionId}`, payload.decision)
+    mutationFn: async (payload: { submissionId: string; decision: CreatorDecisionInput; revise?: boolean }) => {
+      const body = payload.revise ? { ...payload.decision, revise: true } : payload.decision
+      await axiosClient.patch(`/admin/ambassadors/creator/submissions/${payload.submissionId}`, body)
     },
     onSuccess: invalidate,
   })

@@ -88,7 +88,10 @@ export function CreatorSubmissionsPage() {
                 {row.status === 'pending' ? (
                   <Button type="button" size="sm" onClick={() => setSelected(row)}>Traiter</Button>
                 ) : (
-                  <Button asChild size="sm" variant="outline"><Link href={`/dashboard/ambassadors/${row.ambassador_id}`}>Fiche</Link></Button>
+                  <div className="flex gap-2">
+                    <Button asChild size="sm" variant="outline"><Link href={`/dashboard/ambassadors/${row.ambassador_id}`}>Fiche</Link></Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setSelected(row)}>Modifier</Button>
+                  </div>
                 )}
               </div>
             </Card>

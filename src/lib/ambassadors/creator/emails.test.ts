@@ -82,4 +82,16 @@ describe('sendCreatorDecisionEmail', () => {
     send.mockResolvedValue({ data: null, error: { message: 'throttled' } })
     await expect(sendCreatorDecisionEmail(params)).rejects.toThrow('SES: throttled')
   })
+
+  it('says the decision was revised and gives the new total', async () => {
+    await sendCreatorDecisionEmail({
+      to: 'abby@example.com',
+      firstName: 'Abby',
+      submission: { kind: 'content', url: 'https://x.test/v', contact_name: null, status: 'approved', points_awarded: 3, decision_reason: 'Finalement 12 inscrits' },
+      unlockedRewards: [],
+      revised: true,
+    })
+    expect(send.mock.calls[0][0]).toMatchObject({ subject: 'Créateur : décision revue' })
+    expect(send.mock.calls[0][0].html).toContain('désormais <strong>3 points créateur</strong> au total')
+  })
 })

@@ -3,7 +3,8 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { withRequestLogging } from '@/lib/logging/adminRequestLogger'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 import { loadCurrentSeason } from '@/lib/ambassadors/season'
-import { decideCreatorSubmission, type DecideFailure } from '@/lib/ambassadors/creator/decisions'
+import { z } from 'zod'
+import { decideCreatorSubmission, reviseCreatorSubmission, type DecideFailure, type ReviseFailure } from '@/lib/ambassadors/creator/decisions'
 import { loadCreatorRules } from '@/lib/ambassadors/creator/loadCreatorRules'
 import { reconcileCreatorRewards } from '@/lib/ambassadors/creator/rewards'
 import { creatorDecisionSchema } from '@/lib/ambassadors/creator/schemas'
@@ -13,10 +14,15 @@ import type { CreatorSubmission } from '@/lib/ambassadors/creator/types'
 
 export const runtime = 'nodejs'
 
-const FAILURES: Record<DecideFailure, { status: number; error: string }> = {
+const FAILURES: Record<DecideFailure | ReviseFailure, { status: number; error: string }> = {
   NOT_FOUND: { status: 404, error: 'Soumission introuvable.' },
   ALREADY_DECIDED: { status: 409, error: 'Cette soumission a déjà été traitée.' },
+  NOT_DECIDED: { status: 409, error: 'Cette soumission n’a pas encore été traitée.' },
+  CONFLICT: { status: 409, error: 'La soumission a changé entre-temps : recharge la page.' },
 }
+
+/** `revise: true` changes a decision already taken; without it, only a pending submission can be decided. */
+const reviseFlagSchema = z.object({ revise: z.literal(true) })
 
 /** Names of the rewards this decision created, read back from their rows (recurring levels included). */
 async function loadRewardNames(admin: ReturnType<typeof supabaseAdmin>, submission: CreatorSubmission, levels: number[]): Promise<string[]> {
@@ -38,11 +44,14 @@ async function handlePatch(request: NextRequest, { params }: { params: Promise<{
     if (!auth.ok) return auth.response
 
     const { id } = await params
-    const parsed = creatorDecisionSchema.safeParse(await request.json().catch(() => null))
+    const body: unknown = await request.json().catch(() => null)
+    const parsed = creatorDecisionSchema.safeParse(body)
     if (!parsed.success) return NextResponse.json({ error: 'Données invalides', details: parsed.error.issues }, { status: 400 })
+    const revise = reviseFlagSchema.safeParse(body).success
 
     const admin = supabaseAdmin()
-    const result = await decideCreatorSubmission(admin, { submissionId: id, actorProfileId: auth.user.id, input: parsed.data })
+    const command = { submissionId: id, actorProfileId: auth.user.id, input: parsed.data }
+    const result = revise ? await reviseCreatorSubmission(admin, command) : await decideCreatorSubmission(admin, command)
     if (!result.ok) {
       const failure = FAILURES[result.reason]
       return NextResponse.json({ error: failure.error }, { status: failure.status })
@@ -51,7 +60,9 @@ async function handlePatch(request: NextRequest, { params }: { params: Promise<{
     // Rewards follow the points. A failure here is retried by the next decision or bonus (idempotent).
     let newRewardLevels: number[] = []
     let unlockedRewards: string[] = []
-    if (parsed.data.decision === 'approve') {
+    // A first approval always adds points; a revision only when it raises them.
+    const pointsAdded = revise ? 'delta' in result && Number(result.delta) > 0 : parsed.data.decision === 'approve'
+    if (pointsAdded && !result.replayed) {
       try {
         const season = await loadCurrentSeason(admin)
         const rules = await loadCreatorRules(admin, result.submission.program_year)
@@ -72,7 +83,7 @@ async function handlePatch(request: NextRequest, { params }: { params: Promise<{
       try {
         const identity = (await loadAmbassadorIdentities(admin, [result.submission.ambassador_id])).get(result.submission.ambassador_id)
         if (identity?.ambassadorEmail) {
-          await sendCreatorDecisionEmail({ to: identity.ambassadorEmail, firstName: identity.firstName, submission: result.submission, unlockedRewards })
+          await sendCreatorDecisionEmail({ to: identity.ambassadorEmail, firstName: identity.firstName, submission: result.submission, unlockedRewards, revised: revise })
         }
       } catch (emailError) {
         console.error('[admin creator decision] ambassador email error', emailError)

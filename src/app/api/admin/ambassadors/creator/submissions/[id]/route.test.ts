@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeAdmin } from '@/lib/ambassadors/creator/testAdmin'
 
-const { supabaseAdminMock, requireAdminMock, decide, reconcile, identities, decisionEmail } = vi.hoisted(() => ({
+const { supabaseAdminMock, requireAdminMock, decide, revise, reconcile, identities, decisionEmail } = vi.hoisted(() => ({
+  revise: vi.fn(),
   supabaseAdminMock: vi.fn(),
   requireAdminMock: vi.fn(),
   decide: vi.fn(),
@@ -15,7 +16,10 @@ vi.mock('@/lib/logging/adminRequestLogger', () => ({ withRequestLogging: <T,>(ha
 vi.mock('@/lib/auth/requireAdmin', () => ({ requireAdmin: requireAdminMock }))
 vi.mock('@/lib/ambassadors/season', () => ({ loadCurrentSeason: async () => ({ season: 2027, startedAt: '2026-11-02T00:00:00Z', endsAt: null }) }))
 vi.mock('@/lib/ambassadors/creator/loadCreatorRules', () => ({ loadCreatorRules: async () => ({ levels: [], recurring: null }) }))
-vi.mock('@/lib/ambassadors/creator/decisions', () => ({ decideCreatorSubmission: (...args: unknown[]) => decide(...args) }))
+vi.mock('@/lib/ambassadors/creator/decisions', () => ({
+  decideCreatorSubmission: (...args: unknown[]) => decide(...args),
+  reviseCreatorSubmission: (...args: unknown[]) => revise(...args),
+}))
 vi.mock('@/lib/ambassadors/creator/rewards', () => ({ reconcileCreatorRewards: (...args: unknown[]) => reconcile(...args) }))
 vi.mock('@/lib/ambassadors/creator/admin', () => ({ loadAmbassadorIdentities: (...args: unknown[]) => identities(...args) }))
 vi.mock('@/lib/ambassadors/creator/emails', () => ({ sendCreatorDecisionEmail: (...args: unknown[]) => decisionEmail(...args) }))
@@ -43,7 +47,8 @@ describe('PATCH /api/admin/ambassadors/creator/submissions/[id]', () => {
 
     const response = await patch(approve)
     expect(response.status).toBe(200)
-    expect(decisionEmail).toHaveBeenCalledWith({ to: 'abby@example.com', firstName: 'Abby', submission, unlockedRewards: ['Patch Overbound'] })
+    expect(decisionEmail).toHaveBeenCalledWith({ to: 'abby@example.com', firstName: 'Abby', submission, unlockedRewards: ['Patch Overbound'], revised: false })
+    expect(revise).not.toHaveBeenCalled()
   })
 
   it('keeps the decision when the mail fails, and sends nothing on a replay', async () => {
@@ -65,5 +70,17 @@ describe('PATCH /api/admin/ambassadors/creator/submissions/[id]', () => {
     decide.mockResolvedValue({ ok: false, reason: 'ALREADY_DECIDED' })
     expect((await patch(approve)).status).toBe(409)
     expect(decisionEmail).not.toHaveBeenCalled()
+  })
+
+  it('revises a decided submission only when asked, and reconciles rewards only when points go up', async () => {
+    supabaseAdminMock.mockReturnValue(createFakeAdmin([]).admin)
+    revise.mockResolvedValue({ ok: true, submission: { ...submission, status: 'rejected', points_awarded: 0 }, replayed: false, delta: -2 })
+    expect((await patch({ ...approve, decision: 'reject', points: 0, revise: true })).status).toBe(200)
+    expect(decide).not.toHaveBeenCalled()
+    expect(reconcile).not.toHaveBeenCalled()
+    expect(decisionEmail).toHaveBeenCalledWith(expect.objectContaining({ revised: true }))
+
+    revise.mockResolvedValue({ ok: false, reason: 'CONFLICT' })
+    expect((await patch({ ...approve, revise: true })).status).toBe(409)
   })
 })

@@ -90,8 +90,10 @@ export async function sendCreatorDecisionEmail(params: {
   firstName: string | null
   submission: Pick<CreatorSubmission, 'kind' | 'url' | 'contact_name' | 'status' | 'points_awarded' | 'decision_reason'>
   unlockedRewards: string[]
+  /** The team changed a decision already sent: the mail says so and gives the new total. */
+  revised?: boolean
 }) {
-  const { to, firstName, submission, unlockedRewards } = params
+  const { to, firstName, submission, unlockedRewards, revised = false } = params
   const siteUrl = getEmailAssetsBaseUrl()
   const approved = submission.status === 'approved'
   const subject = submission.kind === 'content' ? 'ton contenu' : 'ton relais'
@@ -100,10 +102,12 @@ export async function sendCreatorDecisionEmail(params: {
   const rewardsList = unlockedRewards.map((name) => `<li>${escapeHtml(name)}</li>`).join('')
 
   const htmlContent = `
-      <h2 style="margin: 0 0 12px; font-size: 20px;">${approved ? `On a validé ${subject}` : `On n’a pas retenu ${subject}`}</h2>
+      <h2 style="margin: 0 0 12px; font-size: 20px;">${revised ? `On a revu ${subject}` : approved ? `On a validé ${subject}` : `On n’a pas retenu ${subject}`}</h2>
       <p style="margin: 0 0 12px;">Salut ${escapeHtml(firstName?.trim() || 'ambassadeur')},</p>
       ${target ? `<p style="margin: 0 0 12px;">${submission.kind === 'content' ? 'Lien' : 'Contact'} : <strong>${escapeHtml(target)}</strong></p>` : ''}
-      ${approved ? `<p style="margin: 0 0 12px;">Tu gagnes <strong>${points}</strong>. Merci de faire grandir Overbound !</p>` : ''}
+      ${approved && !revised ? `<p style="margin: 0 0 12px;">Tu gagnes <strong>${points}</strong>. Merci de faire grandir Overbound !</p>` : ''}
+      ${approved && revised ? `<p style="margin: 0 0 12px;">Elle te rapporte désormais <strong>${points}</strong> au total.</p>` : ''}
+      ${!approved && revised ? '<p style="margin: 0 0 12px;">Finalement, elle n’est pas retenue et ne rapporte pas de point.</p>' : ''}
       ${submission.decision_reason ? `<p style="margin: 0 0 12px;">${approved ? 'Notre retour' : 'Pourquoi'} : ${escapeHtml(submission.decision_reason)}</p>` : ''}
       ${rewardsList ? `<p style="margin: 0 0 8px;">Tu viens de débloquer :</p><ul style="margin: 0 0 12px; padding-left: 18px;">${rewardsList}</ul><p style="margin: 0 0 12px;">Réclame-${unlockedRewards.length > 1 ? 'les' : 'la'} depuis ton espace, onglet Créateur.</p>` : ''}
       ${approved ? '' : '<p style="margin: 0 0 12px;">Tu peux envoyer un autre contenu ou relais quand tu veux.</p>'}
@@ -112,7 +116,7 @@ export async function sendCreatorDecisionEmail(params: {
   const { error } = await sendTransactionalEmail({
     from: EMAIL_FROM,
     to,
-    subject: approved ? `Créateur : +${points}` : 'Créateur : soumission non retenue',
+    subject: revised ? 'Créateur : décision revue' : approved ? `Créateur : +${points}` : 'Créateur : soumission non retenue',
     html: wrapHtmlWithLayout({ preview: approved ? `Tu gagnes ${points}` : 'Ta soumission n’a pas été retenue', htmlContent }),
   })
   if (error) throw new Error(`SES: ${error.message}`)
