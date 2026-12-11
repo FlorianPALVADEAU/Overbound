@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { sendAmbassadorRewardClaimRequestEmail } from '@/lib/ambassadors/email'
 import { loadCurrentSeason } from '@/lib/ambassadors/season'
 import { formatProfileName } from '@/lib/account/profile'
 import type { CreatorClaimResponse } from '@/lib/ambassadors/creator/apiTypes'
@@ -13,6 +12,7 @@ import {
 } from '@/lib/ambassadors/creator/claim'
 import { loadCreatorRules } from '@/lib/ambassadors/creator/loadCreatorRules'
 import { resolveCreatorAmbassador } from '@/lib/ambassadors/creator/resolveCreatorAmbassador'
+import { sendCreatorClaimTeamEmail } from '@/lib/ambassadors/creator/emails'
 
 export const runtime = 'nodejs'
 
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: failure.error }, { status: failure.status })
     }
 
+    const identity = { ambassadorId, name: formatProfileName(profile) || email || userId, email: email ?? 'email_inconnu' }
     const release = (reason: string) =>
       releaseCreatorRewardClaim(admin, claim.reward.id).catch((releaseError) => console.error(`[creator claim] release error (${reason})`, releaseError))
 
@@ -51,6 +52,10 @@ export async function POST(request: NextRequest) {
         if (!level) throw new Error(`creator level ${claim.reward.reward_level} missing from the ladder`)
         const code = await createCreatorDiscountCode(admin, { level, now, seasonEndsAt: season.endsAt })
         const reward = await attachCodeToReward(admin, { rewardId: claim.reward.id, promoCodeId: code.id, now })
+        // The code is already handed over: the team mail only informs, so its failure is logged, not returned.
+        await sendCreatorClaimTeamEmail({ ambassador: identity, reward, promoCode: code.code }).catch((emailError) =>
+          console.error('[creator claim] team email error (code)', emailError),
+        )
         const body: CreatorClaimResponse = { reward, promoCode: { code: code.code, expiresAt: code.expiresAt } }
         return NextResponse.json(body)
       } catch (codeError) {
@@ -61,13 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      await sendAmbassadorRewardClaimRequestEmail({
-        ambassadorName: formatProfileName(profile) || email || userId,
-        ambassadorEmail: email ?? 'email_inconnu',
-        userId,
-        ambassadorCode: null,
-        reward: { reward_level: claim.reward.reward_level, reward_name: `Créateur : ${claim.reward.reward_name}`, claimed_at: claim.reward.claimed_at },
-      })
+      await sendCreatorClaimTeamEmail({ ambassador: identity, reward: claim.reward, promoCode: null })
     } catch (emailError) {
       console.error('[creator claim] email error', emailError)
       await release('email')

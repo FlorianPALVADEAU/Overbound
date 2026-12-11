@@ -63,7 +63,7 @@ export function SubmissionDecisionDialog({ submission, onClose }: { submission: 
             <p className="text-xs text-muted-foreground">1 : contenu publié. 2 ou 3 : contenu qui a vraiment fait venir du monde.</p>
           </fieldset>
           <div className="grid gap-2">
-            <Label htmlFor="creator-reason">Motif obligatoire</Label>
+            <Label htmlFor="creator-reason">Motif obligatoire, envoyé à l’ambassadeur</Label>
             <Textarea id="creator-reason" value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder="Ex. 300 abonnés gagnés, 12 inscriptions citées" />
           </div>
           {error ? (

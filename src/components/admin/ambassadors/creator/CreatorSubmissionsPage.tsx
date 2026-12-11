@@ -14,8 +14,9 @@ import type { CreatorSubmissionStatus } from '@/lib/ambassadors/creator/types'
 import { formatDateTime, formatPoints } from '../rewardStatus'
 import { CREATOR_STATUS_FILTERS, SUBMISSION_KIND_LABELS, SUBMISSION_STATUS_LABELS, SUBMISSION_STATUS_STYLES } from './creatorLabels'
 import { SubmissionDecisionDialog } from './SubmissionDecisionDialog'
+import { CreatorRewardsToHandOver } from './CreatorRewardsToHandOver'
 
-/** Queue of content links and club relays sent by ambassadors. One card per submission, tap to decide. */
+/** Creator track admin: rewards to hand over, then the queue of content links and club relays (tap to decide). */
 export function CreatorSubmissionsPage() {
   const [status, setStatus] = useState<CreatorSubmissionStatus>('pending')
   const [selected, setSelected] = useState<CreatorAdminSubmissionRow | null>(null)
@@ -32,8 +33,12 @@ export function CreatorSubmissionsPage() {
       <AdminPageHeader
         eyebrow="Communauté"
         title="Voie Créateur"
-        description="Contenus et relais envoyés par les ambassadeurs. Tu juges l'effet réel, pas le nombre de vues."
+        description="Contenus et relais envoyés par les ambassadeurs, puis récompenses à remettre. Tu juges l'effet réel, pas le nombre de vues. Points à la main et historique : fiche de l'ambassadeur, onglet Créateur."
       />
+
+      <CreatorRewardsToHandOver />
+
+      <h2 className="text-label font-semibold uppercase text-subtle">Soumissions</h2>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
         {CREATOR_STATUS_FILTERS.map((filter) => (

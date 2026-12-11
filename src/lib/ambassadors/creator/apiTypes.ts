@@ -16,6 +16,7 @@ import type {
  * Routes admin (requireAdmin) :
  *   GET   /api/admin/ambassadors/[id]/creator              -> CreatorDashboardResponse
  *   GET   /api/admin/ambassadors/creator/submissions?status=pending|approved|rejected
+ *   GET   /api/admin/ambassadors/creator/rewards              -> CreatorAdminRewardsResponse (réclamées, à remettre)
  *   PATCH /api/admin/ambassadors/creator/submissions/[id]  (creatorDecisionSchema)
  *   POST  /api/admin/ambassadors/[id]/creator/bonus        (creatorBonusSchema)
  *   PATCH /api/admin/ambassadors/creator/rewards/[id]      { status: 'fulfilled' }
@@ -44,4 +45,13 @@ export interface CreatorAdminSubmissionRow extends CreatorSubmission {
 
 export interface CreatorAdminSubmissionsResponse {
   submissions: CreatorAdminSubmissionRow[]
+}
+
+export interface CreatorAdminRewardRow extends CreatorReward {
+  ambassadorName: string
+  ambassadorEmail: string
+}
+
+export interface CreatorAdminRewardsResponse {
+  rewards: CreatorAdminRewardRow[]
 }

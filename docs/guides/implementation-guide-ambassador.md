@@ -152,6 +152,12 @@ La voie Ventes n'est pas modifiée. La voie Créateur est une seconde échelle, 
 
 Échelle 2027 : 2 patch, 4 code -30 % 24 h, 6 T-shirt, 9 code -50 %, 12 dossard Open, puis une récompense tous les 8 points. Les points ne sont pas échangeables contre de l'argent.
 
+### Admin et notifications
+
+- Page `/dashboard/ambassadors/creator` (entrée « Voie Créateur » de la barre latérale) : récompenses réclamées à remettre (`GET /api/admin/ambassadors/creator/rewards`, bouton « Marquer remise »), puis file des soumissions à valider. Points à la main (bonus ou correction négative) et historique : fiche de l'ambassadeur, onglet Créateur.
+- Emails à l'équipe (`contact@overbound-race.com`, `emails.ts`) : à chaque soumission (best effort, la soumission reste enregistrée si l'envoi échoue) et à chaque réclamation. Réclamation sans code : un échec d'envoi relâche la réclamation, l'ambassadeur réessaie. Réclamation d'un code de réduction : email d'information seulement, son échec ne bloque pas le code.
+- Email à l'ambassadeur après chaque décision (`sendCreatorDecisionEmail`) : points gagnés et récompenses débloquées, ou motif du refus. **Le motif saisi par l'équipe lui est envoyé tel quel.** Pas d'envoi sur un rejeu de la même décision ; un échec d'envoi est journalisé, la décision reste.
+
 ### Tables
 
 | Table | Rôle |

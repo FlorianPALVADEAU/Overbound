@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { CreatorAdminSubmissionRow } from './apiTypes'
+import type { CreatorAdminRewardRow, CreatorAdminSubmissionRow } from './apiTypes'
 import type { CreatorReward, CreatorSubmission, CreatorSubmissionStatus } from './types'
 import { SUBMISSION_COLUMNS } from './submissions'
 import { REWARD_COLUMNS } from './rewards'
@@ -10,6 +10,32 @@ type AmbassadorProfile = { first_name?: string | null; last_name?: string | null
 type AmbassadorJoin = { id: string; profile: AmbassadorProfile | AmbassadorProfile[] | null }
 
 const one = <T>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? (value[0] ?? null) : (value ?? null))
+
+export type AmbassadorIdentity = { ambassadorName: string; ambassadorEmail: string; firstName: string | null }
+
+/** Name and email of each ambassador. The display name falls back to the email, then the id. */
+export async function loadAmbassadorIdentities(admin: Admin, ambassadorIds: string[]): Promise<Map<string, AmbassadorIdentity>> {
+  const ids = [...new Set(ambassadorIds)]
+  if (ids.length === 0) return new Map()
+  const { data, error } = await admin
+    .from('ambassadors')
+    .select('id, profile:profiles(first_name, last_name, email)')
+    .in('id', ids)
+  if (error) throw error
+  const byId = new Map((data as unknown as AmbassadorJoin[] | null ?? []).map((row) => [row.id, one(row.profile)]))
+  return new Map(
+    ids.map((id) => {
+      const profile = byId.get(id) ?? null
+      const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim()
+      return [id, { ambassadorName: name || profile?.email || id, ambassadorEmail: profile?.email ?? '', firstName: profile?.first_name ?? null }]
+    }),
+  )
+}
+
+const listIdentity = (identity: AmbassadorIdentity | undefined) => ({
+  ambassadorName: identity?.ambassadorName ?? '',
+  ambassadorEmail: identity?.ambassadorEmail ?? '',
+})
 
 /** Submissions of a status, oldest first (the team works the queue in order), with who sent them. */
 export async function listCreatorSubmissions(
@@ -26,19 +52,24 @@ export async function listCreatorSubmissions(
   const submissions = (data ?? []) as unknown as CreatorSubmission[]
   if (submissions.length === 0) return []
 
-  const ids = [...new Set(submissions.map((s) => s.ambassador_id))]
-  const { data: ambassadors, error: ambassadorError } = await admin
-    .from('ambassadors')
-    .select('id, profile:profiles(first_name, last_name, email)')
-    .in('id', ids)
-  if (ambassadorError) throw ambassadorError
-  const byId = new Map((ambassadors as unknown as AmbassadorJoin[] | null ?? []).map((row) => [row.id, one(row.profile)]))
+  const identities = await loadAmbassadorIdentities(admin, submissions.map((s) => s.ambassador_id))
+  return submissions.map((submission) => ({ ...submission, ...listIdentity(identities.get(submission.ambassador_id)) }))
+}
 
-  return submissions.map((submission) => {
-    const profile = byId.get(submission.ambassador_id) ?? null
-    const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim()
-    return { ...submission, ambassadorName: name || profile?.email || submission.ambassador_id, ambassadorEmail: profile?.email ?? '' }
-  })
+/** Rewards claimed by ambassadors and not yet handed over, oldest claim first, with who claimed them. */
+export async function listCreatorRewardsToHandOver(admin: Admin, params: { limit?: number } = {}): Promise<CreatorAdminRewardRow[]> {
+  const { data, error } = await admin
+    .from('ambassador_creator_rewards')
+    .select(REWARD_COLUMNS)
+    .eq('status', 'claimed')
+    .order('claimed_at', { ascending: true })
+    .limit(params.limit ?? 200)
+  if (error) throw error
+  const rewards = (data ?? []) as unknown as CreatorReward[]
+  if (rewards.length === 0) return []
+
+  const identities = await loadAmbassadorIdentities(admin, rewards.map((r) => r.ambassador_id))
+  return rewards.map((reward) => ({ ...reward, ...listIdentity(identities.get(reward.ambassador_id)) }))
 }
 
 export type FulfilFailure = 'NOT_FOUND' | 'NOT_CLAIMED'

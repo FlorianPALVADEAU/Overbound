@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axiosClient from '@/app/api/axiosClient'
-import type { CreatorAdminSubmissionsResponse, CreatorDashboardResponse } from '@/lib/ambassadors/creator/apiTypes'
+import type { CreatorAdminRewardsResponse, CreatorAdminSubmissionsResponse, CreatorDashboardResponse } from '@/lib/ambassadors/creator/apiTypes'
 import type { CreatorBonusInput, CreatorDecisionInput } from '@/lib/ambassadors/creator/schemas'
 import type { CreatorSubmissionStatus } from '@/lib/ambassadors/creator/types'
 
@@ -8,6 +8,7 @@ import type { CreatorSubmissionStatus } from '@/lib/ambassadors/creator/types'
 const CREATOR_KEY = ['admin', 'ambassadors', 'creator'] as const
 
 export const creatorSubmissionsKey = (status: CreatorSubmissionStatus) => [...CREATOR_KEY, 'submissions', status] as const
+export const creatorRewardsToHandOverKey = [...CREATOR_KEY, 'rewards', 'claimed'] as const
 export const creatorSheetKey = (ambassadorId: string) => [...CREATOR_KEY, 'sheet', ambassadorId] as const
 
 export const useCreatorSubmissions = (status: CreatorSubmissionStatus) =>
@@ -17,6 +18,16 @@ export const useCreatorSubmissions = (status: CreatorSubmissionStatus) =>
       const response = await axiosClient.get<CreatorAdminSubmissionsResponse>('/admin/ambassadors/creator/submissions', {
         params: { status },
       })
+      return response.data
+    },
+  })
+
+/** Claimed creator rewards of every ambassador, waiting for the team to hand them over. */
+export const useCreatorRewardsToHandOver = () =>
+  useQuery<CreatorAdminRewardsResponse, Error>({
+    queryKey: creatorRewardsToHandOverKey,
+    queryFn: async () => {
+      const response = await axiosClient.get<CreatorAdminRewardsResponse>('/admin/ambassadors/creator/rewards')
       return response.data
     },
   })
