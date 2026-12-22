@@ -8,11 +8,12 @@ const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000
 export type ConsentChoices = {
   /** Audience measurement (Google Analytics, Google Tag Manager) and session replay. */
   analytics: boolean
-  /** Advertising measurement (Meta Pixel and server-side conversions). */
+  /** Advertising measurement (Meta and OpenAI Ads). */
   marketing: boolean
 }
 
 export type ConsentState = ConsentChoices & {
+  openaiAdsDisclosed?: boolean
   updatedAt: string
 }
 
@@ -22,6 +23,8 @@ const safeParse = (value: string | null) => {
     const parsed = JSON.parse(value) as Partial<ConsentState>
     // A choice recorded before the analytics/marketing split cannot be read as consent to marketing: ask again.
     if (typeof parsed.analytics !== 'boolean' || typeof parsed.marketing !== 'boolean') return null
+    // A previous Meta-only opt-in does not cover the new recipient.
+    if (process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID && parsed.marketing && parsed.openaiAdsDisclosed !== true) return null
     return parsed as ConsentState
   } catch {
     return null
@@ -50,6 +53,7 @@ export const writeConsent = ({ analytics, marketing }: ConsentChoices) => {
   const payload: ConsentState = {
     analytics,
     marketing,
+    openaiAdsDisclosed: Boolean(process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID),
     updatedAt: new Date().toISOString(),
   }
   window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(payload))

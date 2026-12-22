@@ -14,7 +14,8 @@ const PURPOSES: Array<{ key: keyof ConsentChoices; label: string; description: s
   {
     key: 'marketing',
     label: 'Publicité',
-    description: 'Meta Pixel et envoi à Meta de tes achats (email chiffré) pour mesurer nos campagnes publicitaires.',
+    description: 'Meta Pixel et envoi à Meta de tes achats (email chiffré) pour mesurer nos campagnes publicitaires.' +
+      (process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID ? ' OpenAI mesure les pages vues, débuts de paiement et achats.' : ''),
   },
 ]
 

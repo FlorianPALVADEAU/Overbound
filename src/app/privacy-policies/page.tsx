@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   }
 };
 
-const lastUpdated = '11/10/2026'
+const lastUpdated = '22/12/2026'
 
 const toc = [
   { id: 'intro', label: '1. Objet de la politique' },
@@ -75,7 +75,7 @@ const paragraphs = {
   destinataires: [
     'Personnel habilité d’Overbound (équipes opérationnelles, support, marketing, finance) soumis à une clause de confidentialité.',
     'Organisateurs partenaires et prestataires logistiques (sécurité, chronométrage, bénévoles) pour les besoins de l’événement.',
-    'Sous-traitants techniques : Vercel (hébergement), Supabase (base de données), Stripe et Klarna Bank AB, Suède (paiement), Amazon Web Services, région Stockholm (envoi des emails), Sanity (CMS), Google Analytics et Google Tag Manager (mesure d’audience, avec consentement), Meta (mesure publicitaire, avec consentement), Sentry (suivi des erreurs).',
+    'Sous-traitants techniques : Vercel (hébergement), Supabase (base de données), Stripe et Klarna Bank AB, Suède (paiement), Amazon Web Services, région Stockholm (envoi des emails), Sanity (CMS), Google Analytics et Google Tag Manager (mesure d’audience, avec consentement), Meta et OpenAI (mesure publicitaire, avec consentement), Sentry (suivi des erreurs).',
     'Autorités administratives ou judiciaires lorsqu’une obligation légale l’impose (réquisitions, enquêtes, lutte contre la fraude).',
     "Sponsors et partenaires commerciaux dans le cadre d'opérations marketing, uniquement si l’utilisateur a donné son consentement explicite.",
   ],
@@ -117,7 +117,7 @@ const paragraphs = {
     'L’autorisation parentale papier remise au retrait du dossard est conservée, avec la décharge, jusqu’aux 28 ans du participant (article 6), puis détruite. L’attestation de santé du mineur est contrôlée sur place et n’est pas enregistrée ; seuls la date du contrôle et l’identité du bénévole qui l’a effectué sont conservées.',
   ],
   cookies: [
-    'Overbound utilise des cookies nécessaires au fonctionnement du site (authentification, maintien de session), ainsi que, uniquement avec le consentement de l’utilisateur et finalité par finalité, des traceurs de mesure d’audience (Google Analytics, Google Tag Manager) et de publicité (Meta Pixel et API de conversions Meta).',
+    'Overbound utilise des cookies nécessaires au fonctionnement du site (authentification, maintien de session), ainsi que, uniquement avec le consentement de l’utilisateur et finalité par finalité, des traceurs de mesure d’audience (Google Analytics, Google Tag Manager) et de publicité (Meta Pixel, API de conversions Meta et pixel OpenAI).',
     'Le consentement est géré via notre bandeau de cookies : l’utilisateur peut modifier ses préférences à tout moment via la page Politique Cookies.',
     'Pour plus de détails, consulter la Politique Cookies : https://overbound-race.com/cookies.',
   ],

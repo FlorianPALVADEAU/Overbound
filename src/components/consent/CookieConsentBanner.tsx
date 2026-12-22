@@ -35,7 +35,7 @@ export function CookieConsentBanner() {
           <div className="space-y-2">
             <p className="hidden text-sm font-semibold sm:block">Gestion des cookies</p>
             <p className="text-sm text-muted-foreground">
-              Cookies de mesure d’audience et de publicité (Google Analytics, Meta), avec ton accord. Tu peux modifier ton choix
+              Cookies de mesure d’audience et de publicité (Google Analytics, Meta{process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID && ', OpenAI'}), avec ton accord. Tu peux modifier ton choix
               à tout moment.
             </p>
             <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">

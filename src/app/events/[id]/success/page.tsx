@@ -1,4 +1,5 @@
 'use client'
+import { measureAdsConversion } from '@/lib/analytics/openaiAds'
 import { useEffect, useRef } from 'react'
 import { useSearchParams, useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -44,6 +45,7 @@ export default function EventSuccessPage() {
     const transactionId = registration.order.id
     const eventId = `purchase_${transactionId}`
 
+    measureAdsConversion('order_created', eventId, registration.order.amount_total, currency)
     analyticsWindow.dataLayer?.push({
       event: 'purchase',
       transaction_id: transactionId,

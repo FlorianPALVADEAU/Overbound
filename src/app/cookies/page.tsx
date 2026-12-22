@@ -8,7 +8,7 @@ import { ConsentReset } from '@/components/consent/ConsentReset'
 import { Container, Section } from '@/components/ds'
 import { LegalHeader } from '@/components/legal/LegalHeader'
 
-const lastUpdated = '11/10/2026'
+const lastUpdated = '22/12/2026'
 
 const COOKIE_CATEGORIES = [
   {
@@ -103,8 +103,15 @@ const COOKIE_CATEGORIES = [
     icon: Settings,
     required: false,
     description:
-      'Ces traceurs mesurent l’efficacité de nos campagnes publicitaires sur Facebook et Instagram. Ils ne sont chargés qu’après ton accord. Sans accord, aucun achat n’est transmis à Meta.',
+      'Ces traceurs mesurent l’efficacité de nos campagnes publicitaires sur Facebook, Instagram et ChatGPT. Ils ne sont chargés qu’après ton accord. Sans accord, aucun achat n’est transmis à Meta.',
     cookies: [
+      {
+        name: '__oppref, __obref',
+        purpose: 'Relier les visites, débuts de paiement et achats aux publicités ChatGPT',
+        provider: 'OpenAI (pixel de mesure)',
+        duration: '30 jours pour __oppref, 365 jours pour __obref',
+        type: 'Cookie HTTP',
+      },
       {
         name: '_fbp, _fbc',
         purpose: 'Mesurer les conversions de nos publicités Meta et transmettre à Meta tes achats (email chiffré, adresse IP, navigateur)',
@@ -125,7 +132,7 @@ export default function CookiesPage() {
         size="prose"
         updated={
           <>
-            Dernière mise à jour : <time dateTime="2026-02-10">{lastUpdated}</time>
+            Dernière mise à jour : <time dateTime="2026-12-22">{lastUpdated}</time>
           </>
         }
       />
@@ -168,7 +175,7 @@ export default function CookiesPage() {
                 masqué. Uniquement avec votre consentement.
               </li>
               <li>
-                <strong>Publicité :</strong> Meta Pixel et API de conversions. Uniquement avec votre consentement.
+                <strong>Publicité :</strong> Meta Pixel, API de conversions Meta et pixel OpenAI. Uniquement avec votre consentement.
               </li>
             </ul>
           </section>

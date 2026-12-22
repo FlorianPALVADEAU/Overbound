@@ -1,3 +1,5 @@
+import { measureAdsConversion } from './openaiAds'
+
 /**
  * Browser analytics of the checkout (GTM dataLayer, GA4, Meta Pixel). Every
  * call is a no-op when a tag is not loaded, for instance without consent.
@@ -52,6 +54,7 @@ export const trackBeginCheckout = (
   const target = analyticsWindow()
   if (!target) return
   const eventId = `initiate_checkout_${checkout.paymentIntentId}`
+  measureAdsConversion('checkout_started', eventId, checkout.totalCents, checkout.currency)
   target.dataLayer?.push({
     event: 'begin_checkout',
     event_id: eventId,

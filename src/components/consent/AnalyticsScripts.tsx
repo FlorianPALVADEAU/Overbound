@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { syncAdsConsent } from '@/lib/analytics/openaiAds'
+import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 import * as Sentry from '@sentry/nextjs'
 import { CONSENT_EVENT, readConsent } from './consent'
@@ -10,11 +12,13 @@ const GTM_CONTAINER_ID = process.env.NEXT_PUBLIC_GTM_CONTAINER_ID
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID
 
 export function AnalyticsScripts() {
+  const pathname = usePathname()
   const [analyticsConsent, setAnalyticsConsent] = useState(false)
   const [marketingConsent, setMarketingConsent] = useState(false)
 
   useEffect(() => {
     const updateConsent = () => {
+      syncAdsConsent()
       const consent = readConsent()
       setAnalyticsConsent(consent?.analytics === true)
       setMarketingConsent(consent?.marketing === true)
@@ -25,6 +29,15 @@ export function AnalyticsScripts() {
 
     return () => window.removeEventListener(CONSENT_EVENT, updateConsent)
   }, [])
+
+  useEffect(() => {
+    if (!marketingConsent || !(pathname === '/' || /^\/events(\/[^/]+)?$/.test(pathname))) return
+    try {
+      syncAdsConsent()?.('measure', 'page_viewed', { type: 'contents' }, { opt_out: true })
+    } catch {
+      // A blocked pixel must not break navigation.
+    }
+  }, [marketingConsent, pathname])
 
   // Session replay records what people type and click: it only starts once audience measurement is accepted,
   // with every text and media masked. Error monitoring itself runs without it (see instrumentation-client.ts).
@@ -69,6 +82,10 @@ export function AnalyticsScripts() {
           </Script>
           <Script strategy="lazyOnload" src={`https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`} />
         </>
+      )}
+
+      {marketingConsent && process.env.NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID && (
+        <Script strategy="afterInteractive" src="https://bzrcdn.openai.com/sdk/oaiq.min.js" />
       )}
 
       {marketingConsent && META_PIXEL_ID && (
