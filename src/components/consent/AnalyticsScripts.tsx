@@ -31,7 +31,7 @@ export function AnalyticsScripts() {
   }, [])
 
   useEffect(() => {
-    if (!marketingConsent || !(pathname === '/' || /^\/events(\/[^/]+)?$/.test(pathname))) return
+    if (!marketingConsent || !(pathname === '/' || pathname === '/b' || /^\/events(\/[^/]+)?$/.test(pathname))) return
     try {
       syncAdsConsent()?.('measure', 'page_viewed', { type: 'contents' }, { opt_out: true })
     } catch {
