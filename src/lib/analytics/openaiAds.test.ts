@@ -13,6 +13,7 @@ afterEach(() => {
 const purchase = () => measureAdsConversion('order_created', 'purchase_123', 2599, 'eur')
 
 it('requires configuration and fresh marketing permission', () => {
+  vi.stubEnv('NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID', '')
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({}))
   writeConsent({ analytics: true, marketing: true })
   vi.stubGlobal('oaiq', vi.fn())
