@@ -34,6 +34,7 @@ export interface TicketEmailProps {
   manageUrl: string
   /** Participant aged 16 or 17: other papers at pickup (health attestation, parental authorization, adult referent). */
   isMinor?: boolean
+  patchOffered?: boolean
 }
 
 export default function TicketEmail({
@@ -48,6 +49,7 @@ export default function TicketEmail({
   qrUrl,
   manageUrl,
   isMinor = false,
+  patchOffered = false,
 }: TicketEmailProps) {
   const siteUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://overbound-race.com'
   const firstName = getFirstName(participantName)
@@ -65,6 +67,12 @@ export default function TicketEmail({
         Ton inscription à <strong>{eventTitle}</strong> est validée. Ton billet est juste en dessous : le jour J, tu montres
         ce QR code à l’entrée.
       </Paragraph>
+
+      {patchOffered ? (
+        <Paragraph>
+          <strong>Ton patch velcro est offert.</strong> Tu le retires avec ton dossard.
+        </Paragraph>
+      ) : null}
 
       {/* QR code */}
       <table

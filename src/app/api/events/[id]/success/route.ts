@@ -175,7 +175,7 @@ export async function GET(
     // Every registration of the same order (a group purchase can hold many).
     const { data: orderRegistrations } = await admin
       .from('registrations')
-      .select('id, email, race_format, start_time, ticket:tickets (id, name)')
+      .select('id, email, race_format, start_time, created_at, companion_of, ticket:tickets (id, name)')
       .eq('order_id', registration.order_id)
       .eq('user_id', user.id)
       .order('created_at', { ascending: true })

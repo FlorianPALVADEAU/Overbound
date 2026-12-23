@@ -7,6 +7,7 @@ import { MaintenanceBanner } from './MaintenanceBanner'
 import { Header } from './Header'
 import { Footer } from './Footer'
 import { PromotionsBanner } from './PromotionsBanner'
+import { PatchOfferBar } from '@/components/patch/PatchOfferBar'
 import { TshirtOfferBar } from '@/components/tshirt/TshirtOfferBar'
 import { useSession, SESSION_QUERY_KEY, type SessionResponse } from '@/app/api/session/sessionQueries'
 import { createSupabaseBrowser } from '@/lib/supabase/client'
@@ -142,6 +143,7 @@ export function Layout({ children }: LayoutProps) {
             />
             <PromotionsBanner />
             <TshirtOfferBar />
+            <PatchOfferBar />
           </>
         )}
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
