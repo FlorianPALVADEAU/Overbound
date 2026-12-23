@@ -56,6 +56,20 @@ describe('GET /api/email/countdown', () => {
     expect(renderMock).toHaveBeenCalledWith(expect.anything(), Date.UTC(2026, 11, 1, 6), expect.any(Number))
   })
 
+  it('counts down to the end of the patch offer without reading the database', async () => {
+    renderMock.mockResolvedValue(Buffer.from('GIF89a'))
+
+    const response = await call('?offer=patch')
+
+    expect(response.status).toBe(200)
+    expect(supabaseAdminMock).not.toHaveBeenCalled()
+    expect(renderMock).toHaveBeenCalledWith(expect.anything(), Date.parse('2026-12-26T00:00:00+01:00'), expect.any(Number))
+  })
+
+  it('refuses an unknown offer', async () => {
+    expect((await call('?offer=other')).status).toBe(400)
+  })
+
   it('answers 500 when drawing fails', async () => {
     mockEvent({ data: { sales_start: '2026-12-01T06:00:00Z' }, error: null })
     renderMock.mockRejectedValue(new Error('render'))

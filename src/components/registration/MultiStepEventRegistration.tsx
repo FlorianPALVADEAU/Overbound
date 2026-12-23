@@ -35,6 +35,7 @@ import ConfirmationStep from './ConfirmationStep'
 import FlexibleTicketOption from './FlexibleTicketOption'
 import InlineAuthStep from './InlineAuthStep'
 import OptionsStep from './OptionsStep'
+import { PatchUnlocked } from '@/components/patch/PatchUnlocked'
 import OrderSummarySidebar from './OrderSummarySidebar'
 import ParticipantsStep from './ParticipantsStep'
 import PaymentSection, { type CardPaymentHandle } from './PaymentSection'
@@ -434,6 +435,7 @@ export default function MultiStepEventRegistration({
             groupDiscountLabels={summary.groupDiscount?.applied ? summary.groupDiscount.lines.map(groupDiscountLabel) : []}
             nudges={nudges}
             holdNotice={holdNotice}
+            gift={<PatchUnlocked count={totalParticipants} />}
             pricingNotices={pricingNotices}
             appliedPromos={promo.appliedPromos}
             promoInput={promo.promoInput}
@@ -458,7 +460,14 @@ export default function MultiStepEventRegistration({
         currency={summary.currency}
         ticketCount={totalParticipants}
         upsellCount={upsellCount}
-        detail={lines.length > 0 ? <OrderLines lines={lines} currency={summary.currency} /> : undefined}
+        detail={
+          lines.length > 0 ? (
+            <>
+              <OrderLines lines={lines} currency={summary.currency} />
+              <PatchUnlocked count={totalParticipants} />
+            </>
+          ) : undefined
+        }
         hasFlexible={hasFlexible}
         isBusy={isBusy}
         submissionMessage={submission.message}

@@ -21,6 +21,8 @@ interface OrderSummarySidebarProps {
   nudges?: string[]
   /** The seat reservation notice, when the server holds seats for this visitor. */
   holdNotice?: ReactNode
+  /** A free item the order unlocks, always in sight. */
+  gift?: ReactNode
   /** Why the order cannot be priced or a code was left out, in the visitor's words. */
   pricingNotices: string[]
   appliedPromos: AppliedPromo[]
@@ -46,6 +48,7 @@ export default function OrderSummarySidebar({
   groupDiscountLabels,
   nudges = [],
   holdNotice,
+  gift,
   pricingNotices,
   appliedPromos,
   promoInput,
@@ -75,6 +78,8 @@ export default function OrderSummarySidebar({
           ))}
         </div>
       )}
+
+      {gift ? <div className="mt-3 empty:hidden">{gift}</div> : null}
 
       {holdNotice ? <div className="mt-3 hidden lg:block">{holdNotice}</div> : null}
 

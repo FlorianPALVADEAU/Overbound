@@ -32,7 +32,7 @@ test('the bar runs during the offer and links to the checkout', async ({ page })
 
   const bar = page.getByRole('region', { name: 'Offre patch velcro' })
   await expect(bar).toContainText(HEADLINE)
-  await expect(bar.getByRole('link', { name: 'Je m’inscris' })).toHaveAttribute('href', `/events/${EVENT_SLUG}/register`)
+  await expect(bar.getByRole('link', { name: /J’en profite/ })).toHaveAttribute('href', `/events/${EVENT_SLUG}/register`)
 })
 
 test('the bar is gone after 25 December', async ({ page }) => {
@@ -45,7 +45,10 @@ test('the checkout reminds the offer', async ({ page }) => {
   await page.clock.setFixedTime(DURING)
   await stubCheckoutApis(page, { signedIn: true })
   await page.goto(`/events/${EVENT_SLUG}/register`)
-  await expect(page.getByText(HEADLINE)).toBeVisible()
+  await expect(page.getByText(HEADLINE).last()).toBeVisible()
+  // The stubbed checkout starts with one bib: its patch shows as won in the summary (bar dialog on a phone).
+  if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.getByText('Patch velcro débloqué !')).toBeVisible()
+  else await expect(page.getByText('patch offert')).toBeVisible()
 })
 
 test('the success page counts one patch per ticket, none for a companion bib', async ({ page }) => {
