@@ -4,6 +4,8 @@
  */
 import { getLogoUrl } from '@/lib/email/config'
 
+const UNSUBSCRIBE_PLACEHOLDER = '{{UNSUBSCRIBE_URL}}'
+
 export function wrapHtmlWithLayout(params: {
   htmlContent: string
   unsubscribeUrl?: string
@@ -11,6 +13,12 @@ export function wrapHtmlWithLayout(params: {
 }): string {
   const logoSrc = getLogoUrl()
   const { htmlContent, unsubscribeUrl, preview } = params
+
+  // A designed campaign is a whole document with its own footer. It is sent as is, only if it
+  // says where the unsubscribe link goes: otherwise the layout adds one.
+  if (/^\s*<!doctype/i.test(htmlContent) && htmlContent.includes(UNSUBSCRIBE_PLACEHOLDER) && unsubscribeUrl) {
+    return htmlContent.replaceAll(UNSUBSCRIBE_PLACEHOLDER, unsubscribeUrl)
+  }
 
   return `
 <!DOCTYPE html>

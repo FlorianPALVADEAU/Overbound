@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle, ChevronUp, Loader2, Lock } from 'lucide-rea
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { isPatchOfferActive } from '@/lib/patchOffer'
 import { formatPrice } from '@/lib/registration'
 import { RefundNotice } from './summary'
 
@@ -55,7 +56,7 @@ export default function RegistrationPaymentBar({
   detail,
   holdNotice,
 }: RegistrationPaymentBarProps) {
-  const cart = [ticketCount > 0 ? plural(ticketCount, 'billet') : null, upsellCount > 0 ? plural(upsellCount, 'option') : null]
+  const cart = [ticketCount > 0 ? plural(ticketCount, 'billet') : null, upsellCount > 0 ? plural(upsellCount, 'option') : null, ticketCount > 0 && isPatchOfferActive() ? '🎁 patch offert' : null]
     .filter(Boolean)
     .join(' · ')
 

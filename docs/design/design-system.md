@@ -240,6 +240,10 @@ long utilise `.prose-overbound` (`globals.css`), basée sur les tokens, avec `:w
 classes utilitaires d'un élément gardent la priorité. Les pages légales partagent `LegalHeader`
 (`src/components/legal/`).
 
+## Offre de Noël (temporaire)
+
+`.xmas-bar` et `.xmas-wiggle` (`globals.css`) habillent l'offre patch velcro du 23 au 25 décembre 2026 (`lib/patchOffer`), seule exception à l'usage de `signal` en fond. Animations coupées sous `prefers-reduced-motion`. À supprimer avec l'offre.
+
 ## Faire évoluer le système
 
 Un besoin non couvert (nouvelle taille, nouveau ton de bande, nouveau variant) s'ajoute **dans le

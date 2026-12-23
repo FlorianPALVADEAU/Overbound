@@ -326,6 +326,55 @@
   }
 }
 
+/* Christmas patch offer (lib/patchOffer), temporary: remove with it. */
+.xmas-bar {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(100deg,
+    color-mix(in oklab, var(--signal) 45%, var(--surface-deep)),
+    color-mix(in oklab, var(--signal) 85%, var(--surface-deep)) 50%,
+    color-mix(in oklab, var(--signal) 45%, var(--surface-deep)));
+}
+.xmas-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.45;
+  background-image:
+    radial-gradient(circle, var(--foreground) 1.5px, transparent 2px),
+    radial-gradient(circle, var(--foreground) 1px, transparent 1.5px);
+  background-size: 90px 90px, 50px 50px;
+  background-position: 0 0, 20px 30px;
+  animation: xmasSnow 9s linear infinite;
+}
+.xmas-bar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: repeating-linear-gradient(135deg, var(--foreground) 0 8px, var(--signal) 8px 16px);
+}
+.xmas-wiggle {
+  animation: xmasWiggle 2.4s var(--ease-standard) infinite;
+}
+@keyframes xmasSnow {
+  to { background-position: 0 90px, 20px 130px; }
+}
+@keyframes xmasWiggle {
+  0%, 70%, 100% { transform: rotate(-6deg); }
+  76% { transform: rotate(5deg) scale(1.08); }
+  82% { transform: rotate(-9deg) scale(1.08); }
+  88% { transform: rotate(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bar::before,
+  .xmas-wiggle {
+    animation: none;
+  }
+}
+
 /* Long-form text (blog posts, legal pages). Hand-written because the project
    does not ship the typography plugin; :where() keeps specificity at zero so
    utility classes on individual elements still win. */
