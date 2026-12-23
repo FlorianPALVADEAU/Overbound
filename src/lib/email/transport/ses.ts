@@ -34,6 +34,11 @@ export function getSesClient(): SESv2Client {
   return cachedClient
 }
 
+/** A bare address shows its local part ("marketing") as the sender name in inboxes. */
+function withSenderName(from: string): string {
+  return from && !from.includes('<') ? `Overbound <${from}>` : from
+}
+
 function readConfig(): SesConfig {
   return {
     from: process.env.SES_FROM_MARKETING ?? '',
@@ -82,7 +87,7 @@ export async function sendMarketingEmail(
   }
 
   const command = new SendEmailCommand({
-    FromEmailAddress: config.from,
+    FromEmailAddress: withSenderName(config.from),
     ConfigurationSetName: config.configurationSet,
     Destination: { ToAddresses: [message.to] },
     ReplyToAddresses: message.replyTo ? [message.replyTo] : undefined,

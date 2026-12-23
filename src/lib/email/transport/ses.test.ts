@@ -34,6 +34,18 @@ describe('sendMarketingEmail', () => {
     ])
   })
 
+  it('names the sender Overbound when the configured address has no name', async () => {
+    const send = vi.fn().mockResolvedValue({ MessageId: 'ses-123' })
+
+    await sendMarketingEmail(message, {
+      client: { send },
+      config: { ...config, from: 'marketing@email.overbound-race.com' },
+    })
+
+    const command = send.mock.calls[0][0] as SendEmailCommand
+    expect(command.input.FromEmailAddress).toBe('Overbound <marketing@email.overbound-race.com>')
+  })
+
   it('returns a permanent failure when SES rejects the message', async () => {
     const error = Object.assign(new Error('Email address is not verified'), {
       name: 'MessageRejected',

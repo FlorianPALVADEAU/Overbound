@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
-  loadEvent: vi.fn(),
   resolveAudience: vi.fn(),
   sendCampaign: vi.fn(),
   sendTest: vi.fn(),
@@ -18,40 +17,26 @@ vi.mock('@/lib/email/transport', () => ({
   MARKETING_PROVIDER: 'ses',
   isMarketingTransportConfigured: () => true,
 }))
-vi.mock('@/lib/email/saleOpenCampaign', () => ({
-  loadSaleOpenEvent: mocks.loadEvent,
-  resolveSaleOpenAudience: mocks.resolveAudience,
-  sendSaleOpenCampaign: mocks.sendCampaign,
-  sendSaleOpenTest: mocks.sendTest,
+vi.mock('@/lib/email/patchCampaign', () => ({
+  PATCH_CAMPAIGN_KEY: 'patch-offer:noel-2026',
+  resolvePatchAudience: mocks.resolveAudience,
+  sendPatchCampaign: mocks.sendCampaign,
+  sendPatchTest: mocks.sendTest,
 }))
 
 import { GET, POST } from './route'
 
-const EVENT = {
-  id: 'evt-1',
-  slug: 'ultra-arena-2027',
-  title: 'Overbound 2027',
-  date: '2027-04-24T06:00:00Z',
-  location: 'SQY',
-  status: 'on_sale',
-  sales_start: '2026-12-01T06:00:00Z',
-  tshirt_offer_quota: null,
-}
-const AUDIENCE = {
-  recipients: [{ email: 'a@x.test' }, { email: 'b@x.test' }, { email: 'c@x.test' }],
-  skippedForOpeningMail: 2,
-}
+const AUDIENCE = [{ email: 'a@x.test' }, { email: 'b@x.test' }, { email: 'c@x.test' }]
 
 const post = (body: unknown) =>
-  POST(new Request('https://x.test/api/admin/emails/sale-open', { method: 'POST', body: JSON.stringify(body) }) as never)
+  POST(new Request('https://x.test/api/admin/emails/patch-offer', { method: 'POST', body: JSON.stringify(body) }) as never)
 
-describe('admin sale-open mail', () => {
+describe('admin patch offer mail', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-12-01T06:30:00Z'))
+    vi.setSystemTime(new Date('2026-12-24T12:00:00+01:00'))
     mocks.requireAdmin.mockResolvedValue({ ok: true, user: { id: 'u1', email: 'admin@x.test' } })
-    mocks.loadEvent.mockResolvedValue(EVENT)
     mocks.resolveAudience.mockResolvedValue(AUDIENCE)
     mocks.loadFinished.mockResolvedValue(new Set(['a@x.test']))
   })
@@ -69,11 +54,10 @@ describe('admin sale-open mail', () => {
   it('previews the audience with the progress of the campaign', async () => {
     const body = await (await GET(new Request('https://x.test') as never)).json()
 
-    expect(body).toMatchObject({ total: 3, alreadySent: 1, remaining: 2, skippedForOpeningMail: 2 })
-    expect(body.event).toMatchObject({ opened: true })
+    expect(body).toMatchObject({ active: true, total: 3, alreadySent: 1, remaining: 2 })
   })
 
-  it('sends the campaign once the sales are open', async () => {
+  it('sends the campaign while the offer runs', async () => {
     mocks.sendCampaign.mockResolvedValue({
       total: 3, sent: 2, failed: 0, remaining: 0, alreadyDone: 1, suppressed: 0, aborted: null, failures: [],
     })
@@ -84,15 +68,15 @@ describe('admin sale-open mail', () => {
     expect(mocks.sendCampaign).toHaveBeenCalledOnce()
   })
 
-  it('blocks the real send before the opening, but allows the test', async () => {
-    vi.setSystemTime(new Date('2026-12-01T05:00:00Z'))
+  it('blocks the real send after the offer, but allows the test', async () => {
+    vi.setSystemTime(new Date('2026-12-26T00:00:00+01:00'))
     mocks.sendTest.mockResolvedValue({ ok: true })
 
     expect((await post({ mode: 'send' })).status).toBe(409)
     expect(mocks.sendCampaign).not.toHaveBeenCalled()
 
     expect((await post({ mode: 'self' })).status).toBe(200)
-    expect(mocks.sendTest).toHaveBeenCalledWith(EVENT, 'admin@x.test', expect.any(Date))
+    expect(mocks.sendTest).toHaveBeenCalledWith('admin@x.test')
   })
 
   it('reports an incomplete run as not successful', async () => {

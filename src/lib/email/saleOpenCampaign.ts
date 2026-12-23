@@ -1,6 +1,6 @@
 /**
- * Server side of the "ticket sales are open" mail, shared by the cron (`/api/cron/sale-open`) and the admin
- * page (`/api/admin/emails/sale-open`). One campaign key per event: whoever runs it, an address is mailed once.
+ * Server side of the "ticket sales are open" mail, used by the cron (`/api/cron/sale-open`).
+ * One campaign key per event: an address is mailed once.
  */
 import SaleOpenEmail from '@/emails/SaleOpenEmail'
 import { supabaseAdmin } from '@/lib/supabase/server'
