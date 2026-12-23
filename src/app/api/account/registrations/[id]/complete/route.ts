@@ -5,6 +5,7 @@ import { formatWaveStartTime } from '@/lib/openSas'
 import { resolveQrImageUrl } from '@/lib/qrcode/upload'
 import { captureException } from '@/lib/sentry'
 import { fingerprintWaiver } from '@/lib/legal/waiverDocument'
+import { earnsPatch } from '@/lib/patchOffer'
 import { parseTshirtQuota, TSHIRT_SIZES } from '@/lib/tshirtOffer'
 import {
   buildCompletionSignatureRecord,
@@ -28,6 +29,7 @@ interface RegistrationRow {
   event_id: string
   email: string | null
   created_at: string
+  companion_of: string | null
   cancelled_at: string | null
   tshirt_size: string | null
   start_time: string | null
@@ -39,7 +41,7 @@ interface RegistrationRow {
 }
 
 const REGISTRATION_SELECT = `
-  id, user_id, event_id, email, created_at, cancelled_at, tshirt_size, start_time, wave_index, bib_number, qr_code_token,
+  id, user_id, event_id, email, created_at, companion_of, cancelled_at, tshirt_size, start_time, wave_index, bib_number, qr_code_token,
   ticket:tickets(name),
   event:events(title, date, location, tshirt_offer_quota)
 `
@@ -117,6 +119,7 @@ async function sendTicket(
       bibNumber: registration.bib_number,
       qrUrl: await resolveQrImageUrl(registration.qr_code_token, siteUrl),
       manageUrl: `${siteUrl.replace(/\/$/, '')}/account/tickets?ticket=${registration.id}`,
+      patchOffered: earnsPatch(registration),
     })
     if (sent.error) throw new Error(sent.error.message)
   } catch (error) {

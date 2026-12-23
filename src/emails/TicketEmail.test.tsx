@@ -25,6 +25,11 @@ describe('TicketEmail', () => {
     expect(html).toMatch(/pièce d’identité doit porter le même nom/)
   })
 
+  it('announces the velcro patch only when the ticket earns one', async () => {
+    expect(await renderEmail(TicketEmail({ ...base, patchOffered: true }))).toMatch(/patch velcro est offert/)
+    expect(await renderEmail(TicketEmail(base))).not.toMatch(/patch velcro/)
+  })
+
   it('asks for the PPS and warns that departure is refused without it', async () => {
     const html = await renderEmail(TicketEmail(base))
 

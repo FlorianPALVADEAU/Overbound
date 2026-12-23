@@ -10,6 +10,7 @@ import { countComplete, nextIncompleteParticipantId } from '@/lib/checkout/parti
 import ParticipantPanel, { participantPanelId } from './ParticipantPanel'
 import { resolveCompanionOffer } from '@/lib/tickets/openCompanion'
 import { isParticipantOffered, type TshirtOffer } from '@/lib/tshirtOffer'
+import { PatchOfferNote } from '@/components/patch/PatchOfferNote'
 import { TshirtOfferNote } from '@/components/tshirt/TshirtOfferNote'
 import type { EventTicket, Participant } from './types'
 
@@ -73,6 +74,7 @@ export default function ParticipantsStep({
   return (
     <div className="space-y-5">
       {groupBanner}
+      <PatchOfferNote />
       <TshirtOfferNote
         offer={tshirtOffer}
         hint={participants.length > 1 ? 'La taille se choisit dans la fiche de chaque participant concerné.' : undefined}

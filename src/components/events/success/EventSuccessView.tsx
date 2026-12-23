@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Calendar, ChevronDown, Clock, Mail, MapPin, Shirt, Trophy, Users } from 'lucide-react'
+import { Calendar, ChevronDown, Clock, Mail, MapPin, Gift, Shirt, Trophy, Users } from 'lucide-react'
+import { earnsPatch } from '@/lib/patchOffer'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +10,8 @@ import { formatClockTimeParis } from '@/lib/dateTime'
 import { PurchaseCelebration } from './PurchaseCelebration'
 
 export interface SuccessOrderRegistration {
+  created_at?: string | null
+  companion_of?: string | null
   id: string
   email: string | null
   race_format: string | null
@@ -70,6 +73,7 @@ export function EventSuccessView({
   hasFirstName,
   preview = false,
 }: EventSuccessViewProps) {
+  const patchCount = registrations.filter(earnsPatch).length
   const teamSize = Math.max(registrations.length, 1)
   const isGroup = teamSize > 1
   const startTimeLabel = formatClockTimeParis(registration.start_time)
@@ -107,6 +111,13 @@ export function EventSuccessView({
             ticketsLabel={isGroup ? `Voir mes ${teamSize} billets` : 'Voir mon billet'}
           />
         </div>
+
+        {patchCount > 0 ? (
+          <p className="mb-6 flex items-center justify-center gap-2 text-center text-sm font-semibold">
+            <Gift aria-hidden className="size-4 shrink-0 text-primary" />
+            {patchCount > 1 ? `${patchCount} patchs velcro offerts` : 'Patch velcro offert'} : à retirer avec ton dossard.
+          </p>
+        ) : null}
 
         {tshirtWinners > 0 ? (
           <p className="mb-6 flex items-center justify-center gap-2 text-center text-sm font-semibold">

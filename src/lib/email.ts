@@ -52,6 +52,7 @@ export async function sendTicketEmail(params: {
   qrUrl: string
   manageUrl: string
   isMinor?: boolean
+  patchOffered?: boolean
   /** Representative of a minor, who gets a copy of the ticket. */
   cc?: string
 }) {

@@ -33,6 +33,7 @@ import {
 import { assignBibNumber, BibCapacityExhaustedError, getBibRange, type RaceFormat } from '@/lib/bibNumber'
 import { sendAdminPushNotification } from '@/lib/push'
 import { sendMetaCapiEvent } from '@/lib/analytics/metaCapi'
+import { earnsPatch } from '@/lib/patchOffer'
 import { isTshirtSize } from '@/lib/tshirtOffer'
 import type { EventPriceTier } from '@/types/EventPriceTier'
 import { validateUpsellQuantities } from '@/lib/upsells/quantity'
@@ -435,6 +436,8 @@ export async function POST(request: NextRequest) {
       bib_number: number | null
       race_format: RaceFormat | null
       is_minor?: boolean | null
+      created_at?: string | null
+      companion_of?: string | null
     }
 
     const createdRegistrations: Array<{
@@ -921,6 +924,7 @@ export async function POST(request: NextRequest) {
           qrUrl,
           manageUrl: `${siteUrl}/account/tickets?ticket=${registration.id}`,
           isMinor: registration.is_minor === true,
+          patchOffered: earnsPatch(registration),
           cc: guardianTicketCopyRecipient({
             isMinor: registration.is_minor === true,
             participantEmail: registration.email,

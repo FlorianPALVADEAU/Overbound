@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { earnsPatch } from '@/lib/patchOffer'
 import { formatProfileName } from '@/lib/account/profile'
 
 type Admin = Pick<SupabaseClient, 'from'>
@@ -33,6 +34,7 @@ export interface TicketEmailPayload {
   bibNumber?: number | null
   qrUrl: string
   manageUrl: string
+  patchOffered?: boolean
 }
 
 const firstRelation = <T,>(value: T | T[] | null | undefined): T | null =>
@@ -52,7 +54,7 @@ export async function resendRegistrationTicket(params: {
   const { data: registration, error } = await admin
     .from('registrations')
     .select(
-      'id, email, user_id, qr_code_token, cancelled_at, start_time, wave_index, bib_number, event:events(title, date, location), ticket:tickets(name)',
+      'id, email, user_id, qr_code_token, cancelled_at, start_time, wave_index, bib_number, created_at, companion_of, event:events(title, date, location), ticket:tickets(name)',
     )
     .eq('id', registrationId)
     .maybeSingle()
@@ -91,6 +93,7 @@ export async function resendRegistrationTicket(params: {
     bibNumber: registration.bib_number as number | null,
     qrUrl,
     manageUrl: `${siteUrl}/account/tickets?ticket=${registration.id}`,
+    patchOffered: earnsPatch(registration),
   })
   if (result && typeof result === 'object' && 'error' in result && result.error) {
     console.error('[admin resend ticket] provider error', result.error)
