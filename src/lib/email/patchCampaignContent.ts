@@ -1,4 +1,10 @@
-<!DOCTYPE html>
+/**
+ * Subject, HTML and plain text of the Christmas patch campaign (lib/patchOffer), temporary: remove with it.
+ * `{{UNSUBSCRIBE_URL}}` is filled per recipient.
+ */
+export const PATCH_CAMPAIGN_SUBJECT = 'Noël : ton patch Finisher est offert'
+
+export const PATCH_CAMPAIGN_HTML = `<!DOCTYPE html>
 <html dir="ltr" lang="fr">
 <head>
 <meta charset="utf-8" />
@@ -39,3 +45,22 @@
 </td></tr></table>
 </body>
 </html>
+`
+
+export const PATCH_CAMPAIGN_TEXT = `TON PATCH FINISHER EST OFFERT
+
+Un billet pris avant vendredi 25 décembre à 23h59 = un patch velcro Overbound Finisher offert. Aucun code à saisir.
+
+1. Choisis ton billet : OPEN ou RANKED, seul ou à plusieurs.
+2. Commande avant le 25 à 23h59 : le patch s'ajoute tout seul à ta commande.
+3. Retire-le avec ton dossard le jour de la course. Un patch par billet.
+
+La 2e édition : 24 avril 2027, base de loisirs de Saint-Quentin-en-Yvelines.
+Une boucle de 2 km, 10+ obstacles par tour, deux formats.
+
+Je prends ma place : https://www.overbound-race.com/events/ultra-arena-2027/register?utm_source=email&utm_medium=marketing&utm_campaign=patch_noel_2026&utm_content=text
+
+Offre valable sur les billets commandés du 23 au 25 décembre 2026 à 23h59 (heure de Paris). Le dossard OPEN ajouté en option à un billet RANKED ne donne pas de second patch.
+
+Se désinscrire : {{UNSUBSCRIBE_URL}}
+`

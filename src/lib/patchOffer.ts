@@ -8,7 +8,7 @@
  *     and created_at >= '2026-12-23T00:00:00+01:00' and created_at < '2026-12-26T00:00:00+01:00';
  *
  * To remove the offer: delete this file, its test, components/patch/, the `.xmas-*` block of globals.css,
- * public/images/{images,email}/patch-noel.*, emails/campaigns/patch-velcro-noel.*,
+ * public/images/{images,email}/patch-noel.*, lib/email/patchCampaign*, api/admin/emails/patch-offer, PatchOfferPanel,
  * the `offer=patch` branch of api/email/countdown, e2e/patch-offer.spec.ts, then fix the imports `tsc` reports.
  */
 const START = Date.parse('2026-12-23T00:00:00+01:00')

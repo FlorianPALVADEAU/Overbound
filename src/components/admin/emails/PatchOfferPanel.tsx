@@ -17,28 +17,21 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { StatRow } from '@/components/ds'
 import {
-  fetchSaleOpenPreview,
-  isSaleOpenReportComplete,
-  sendSaleOpenMails,
-  sendSaleOpenTestMail,
-  type SaleOpenPreview,
-  type SaleOpenSendReport,
-} from '@/lib/email/saleOpenClient'
+  fetchPatchMailPreview,
+  isPatchMailReportComplete,
+  sendPatchMailMails,
+  sendPatchMailTestMail,
+  type PatchMailPreview,
+  type PatchMailSendReport,
+} from '@/lib/email/patchCampaignClient'
 
 type Notice = { tone: 'success' | 'error'; text: string }
 
-const formatOpening = (iso: string | null) =>
-  iso
-    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Paris' }).format(
-        new Date(iso),
-      )
-    : 'date inconnue'
-
-/** Mail "la billetterie est ouverte": test on yourself, send, resume if the run stopped early. */
-export function SaleOpenPanel() {
-  const [preview, setPreview] = useState<SaleOpenPreview | null>(null)
+/** Christmas patch mail: test on yourself, send, resume if the run stopped early. Remove with lib/patchOffer. */
+export function PatchOfferPanel() {
+  const [preview, setPreview] = useState<PatchMailPreview | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
-  const [report, setReport] = useState<SaleOpenSendReport | null>(null)
+  const [report, setReport] = useState<PatchMailSendReport | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -47,7 +40,7 @@ export function SaleOpenPanel() {
 
   const loadPreview = useCallback(async () => {
     setLoadingPreview(true)
-    const result = await fetchSaleOpenPreview()
+    const result = await fetchPatchMailPreview()
     if (result.ok) {
       setPreview(result.data)
       setPreviewError(null)
@@ -64,7 +57,7 @@ export function SaleOpenPanel() {
   const handleTest = async () => {
     setTesting(true)
     setNotice(null)
-    const result = await sendSaleOpenTestMail()
+    const result = await sendPatchMailTestMail()
     setNotice(result.ok ? { tone: 'success', text: result.data.message } : { tone: 'error', text: result.error })
     setTesting(false)
   }
@@ -73,11 +66,11 @@ export function SaleOpenPanel() {
     setConfirmOpen(false)
     setSending(true)
     setNotice(null)
-    const result = await sendSaleOpenMails()
+    const result = await sendPatchMailMails()
     if (result.ok) {
       setReport(result.data)
       setNotice(
-        isSaleOpenReportComplete(result.data)
+        isPatchMailReportComplete(result.data)
           ? { tone: 'success', text: 'Envoi terminé.' }
           : { tone: 'error', text: 'Envoi incomplet. Relance-le pour continuer.' },
       )
@@ -89,21 +82,20 @@ export function SaleOpenPanel() {
   }
 
   const loaded = preview !== null
-  const event = preview?.event ?? null
-  const opened = event?.opened === true
+  const active = preview?.active === true
   const remaining = preview?.remaining ?? 0
   const sentBefore = preview?.alreadySent ?? 0
   const busy = sending || testing
-  const canSend = opened && remaining > 0 && !busy
+  const canSend = active && remaining > 0 && !busy
   const placeholder = loadingPreview && !preview ? '…' : undefined
 
   return (
     <Card variant="info">
       <CardHeader>
-        <CardTitle>Mail d'ouverture de la billetterie</CardTitle>
+        <CardTitle>Mail de Noël : patch Finisher offert</CardTitle>
         <CardDescription>
-          Annonce « la billetterie est ouverte » à la liste des annonces d'événements. Sert de secours si le
-          cron Vercel ne part pas. Les adresses déjà servies ne reçoivent jamais le mail deux fois.
+          Envoi à la liste des annonces d'événements. Les adresses déjà servies ne reçoivent jamais le mail deux
+          fois.
           {preview?.subject ? ` Objet : « ${preview.subject} »` : ''}
         </CardDescription>
       </CardHeader>
@@ -115,20 +107,13 @@ export function SaleOpenPanel() {
           </Alert>
         ) : null}
 
-        {loaded && !event ? (
-          <Alert>
-            <AlertDescription>Aucun événement avec une date d'ouverture de billetterie.</AlertDescription>
-          </Alert>
-        ) : null}
-
-        {event ? (
-          <Alert variant={opened ? 'default' : 'destructive'}>
-            {opened ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
+        {loaded ? (
+          <Alert variant={active ? 'default' : 'destructive'}>
+            {active ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
             <AlertDescription>
-              {event.title} :{' '}
-              {opened
-                ? `billetterie ouverte depuis le ${formatOpening(event.salesStart)}.`
-                : `ouverture le ${formatOpening(event.salesStart)}. L'envoi réel est bloqué jusque-là, le test reste possible.`}
+              {active
+                ? "Offre en cours jusqu'au 25 décembre à 23h59."
+                : "Offre terminée : l'envoi réel est bloqué, le test reste possible."}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -139,11 +124,6 @@ export function SaleOpenPanel() {
             { label: 'Destinataires', value: placeholder ?? preview?.total ?? 0, unit: 'personnes' },
             { label: 'Déjà envoyés', value: placeholder ?? sentBefore, unit: 'avant' },
             { label: 'Restants', value: placeholder ?? remaining, unit: 'à envoyer' },
-            {
-              label: 'Exclus',
-              value: placeholder ?? preview?.skippedForOpeningMail ?? 0,
-              unit: 'ont déjà l\'alerte',
-            },
           ]}
         />
 
@@ -173,7 +153,7 @@ export function SaleOpenPanel() {
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={handleTest} disabled={busy || !event}>
+          <Button variant="outline" onClick={handleTest} disabled={busy || !loaded}>
             {testing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <TestTube className="mr-2 h-4 w-4" />}
             M'envoyer un test
           </Button>
@@ -196,7 +176,7 @@ export function SaleOpenPanel() {
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Envoyer le mail d'ouverture ?</AlertDialogTitle>
+            <AlertDialogTitle>Envoyer le mail de Noël ?</AlertDialogTitle>
             <AlertDialogDescription>
               {`Un vrai email part à ${remaining} personnes. Cette action est irréversible. Pense à utiliser « M'envoyer un test » avant.`}
             </AlertDialogDescription>
